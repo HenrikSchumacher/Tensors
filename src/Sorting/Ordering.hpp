@@ -24,7 +24,8 @@ namespace Tensors
         Sort( perm, &perm[n],
             [=]( const Int i, const Int j ) -> bool
             {
-                return comp( key[i], key[j] );
+                // std::sort has the bad habit of comparing things with itself sometimes. This is supposed to turn it off.
+                return (i == j) || comp( key[i], key[j] );
             }
         );
     }
@@ -51,7 +52,8 @@ namespace Tensors
         Sort( perm, &perm[n],
             [=]( const Int i, const Int j ) -> bool
             {
-                return comp( key[stride * i], key[stride * j] );
+                // std::sort has the bad habit of comparing things with itself sometimes. This is supposed to turn it off.
+                return (i == j) || comp( key[stride * i], key[stride * j] );
             }
         );
     }
