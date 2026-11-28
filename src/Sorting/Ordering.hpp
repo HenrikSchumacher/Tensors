@@ -8,12 +8,12 @@ namespace Tensors
     >
     void Ordering( cptr<T> key, mptr<Int> perm, Int n, C comp = C() )
     {
-        if( n <= Scalar::Zero<Int> )
+        if( n <= Int{0} )
         {
             return;
         }
         
-        if( n == Scalar::One<Int> )
+        if( n == Int{1} )
         {
             perm[0] = 0;
             return;
@@ -24,8 +24,7 @@ namespace Tensors
         Sort( perm, &perm[n],
             [=]( const Int i, const Int j ) -> bool
             {
-                // std::sort has the bad habit of comparing things with itself sometimes. This is supposed to turn it off.
-                return (i == j) || comp( key[i], key[j] );
+                return comp( key[i], key[j] );
             }
         );
     }
@@ -36,12 +35,12 @@ namespace Tensors
     >
     void Ordering( cptr<T> key, Int stride, mptr<Int> perm, Int n, C comp = C() )
     {
-        if( n <= Scalar::Zero<Int> )
+        if( n <= Int{0} )
         {
             return;
         }
         
-        if( n == Scalar::One<Int> )
+        if( n == Int{1} )
         {
             perm[0] = 0;
             return;
@@ -52,8 +51,7 @@ namespace Tensors
         Sort( perm, &perm[n],
             [=]( const Int i, const Int j ) -> bool
             {
-                // std::sort has the bad habit of comparing things with itself sometimes. This is supposed to turn it off.
-                return (i == j) || comp( key[stride * i], key[stride * j] );
+                return comp( key[stride * i], key[stride * j] );
             }
         );
     }
