@@ -8,25 +8,27 @@ namespace Tensors
     {
         // Int -- an integer type capable of storing the number of triples to aggregate.
         
+        using Class_T       = TripleAggregator;
         using Container_0_T = Tensor1<T_0,Int>;
         using Container_1_T = Tensor1<T_1,Int>;
         using Container_2_T = Tensor1<T_2,Int>;
 
-        mutable Int current_size = 0;
-        mutable Int capacity     = 1;
+        mutable Container_0_T container_0;
+        mutable Container_1_T container_1;
+        mutable Container_2_T container_2;
         
-        mutable Container_0_T container_0 {capacity};
-        mutable Container_1_T container_1 {capacity};
-        mutable Container_2_T container_2 {capacity};
-
+        mutable Int current_size = 0;
+        mutable Int capacity     = 0;
+        
+    
     public:
         
         explicit TripleAggregator( const Int n )
-        :   current_size ( Int(0)   )
-        ,   capacity     ( Int(n)   )
-        ,   container_0  ( capacity )
-        ,   container_1  ( capacity )
-        ,   container_2  ( capacity )
+        :   container_0  { int_cast<Int>(Ramp(n)) }
+        ,   container_1  { container_0.Size()     }
+        ,   container_2  { container_0.Size()     }
+        ,   current_size { Int{0}                 }
+        ,   capacity     { container_0.Size()     }
         {}
 
         // Default constructor
@@ -200,6 +202,7 @@ namespace Tensors
         void Expand()
         {
 //            SetCapacity( Int(2) * capacity );
+            // TODO: We should add protection against overflow.
             SetCapacity(
                 (capacity <= Int{2}) ? Int{4} : int_cast<Int>((Size_T{3} * ToSize_T(capacity))/Size_T{2})
             );
@@ -254,14 +257,22 @@ namespace Tensors
         
     public:
         
-        static constexpr std::string MethodName( const std::string & tag )
+        using Msgr = Tools::Messenger<Class_T>;
+                
+        template<typename A>
+        static consteval auto MethodName( const A & tag )
         {
-            return ClassName() + "::" + tag;
+            return Msgr::MethodName(tag);
         }
         
-        static constexpr std::string ClassName()
+        static consteval auto ClassName()
         {
-            return std::string("TripleAggregator")+"<"+TypeName<T_0>+","+TypeName<T_1>+","+TypeName<T_2>+","+TypeName<Int>+">";
+            return ct_string("TripleAggregator")
+                + "<" + TypeName<T_0>
+                + "," + TypeName<T_1>
+                + "," + TypeName<T_2>
+                + "," + TypeName<Int>
+                + ">";
         }
     };
 
