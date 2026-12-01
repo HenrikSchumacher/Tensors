@@ -11,6 +11,8 @@ namespace Tensors
         using Int = Int_;
         
         using Class_T = RaggedList;
+        
+        friend class StringList<Int>;
 
         RaggedList(
             const Int expected_sublist_count,
@@ -141,6 +143,7 @@ namespace Tensors
         
     public:
         
+//        /*!@brief Messing around with this can be dangerous. Do this only if you know what you are doing.*/
 //        mref<Aggregator<Int,Int>> Pointers()
 //        {
 //            return ptrs;
@@ -151,6 +154,7 @@ namespace Tensors
             return ptrs;
         }
         
+//        /*!@brief Messing around with this can be dangerous. Do this only if you know what you are doing.*/
 //        mref<Aggregator<T,Int>> Elements()
 //        {
 //            return elements;

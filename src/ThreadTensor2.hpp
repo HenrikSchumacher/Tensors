@@ -12,6 +12,8 @@ namespace Tensors
         using Real = typename Scalar::Real<Scal_>;
         using Int  = Int_;
         
+        using Class_T = ThreadTensor2;
+        
         static constexpr Int    rank      = 2;
         static constexpr Size_T Alignment = alignment;
         
@@ -90,8 +92,10 @@ namespace Tensors
         explicit ThreadTensor2( const ThreadTensor2<Scal,Int> & other )
         :   ThreadTensor2( other.dims[0], other.dims[1] )
         {
+#ifdef TENSORS_BOUND_CHECKS
             print(ClassName()+" copy constructor");
-
+#endif
+            
             const Int thread_count = dims[0];
 
             ParallelDo(
@@ -108,7 +112,9 @@ namespace Tensors
         explicit ThreadTensor2( const ThreadTensor2<S,J> & other )
         :   ThreadTensor2( other.dims[0], other.dims[1] )
         {
+#ifdef TENSORS_BOUND_CHECKS
             print(ClassName()+" copy constructor");
+#endif
             
             const Int thread_count = dims[0];
             
@@ -194,7 +200,7 @@ namespace Tensors
         {
             if( OutOfBounds0Q(i) )
             {
-                eprint(ClassName() + ": first index " + ToString(i) + " is out of bounds [ 0, " + ToString(dims[0]) +" [.");
+                Msgr::eprint("BoundCheck", "first index ", i, " is out of bounds [ 0, ", dims[0], " [.");
             }
         }
         
@@ -202,11 +208,11 @@ namespace Tensors
         {
             if( OutOfBounds0Q(i) )
             {
-                eprint(ClassName()+": first index " + ToString(i) + " is out of bounds [ 0, " + ToString(dims[0]) +" [.");
+                Msgr::eprint("BoundCheck", "first index ", i, " is out of bounds [ 0, ", dims[0], " [.");
             }
             if( OutOfBounds1Q(j) )
             {
-                eprint(ClassName()+": second index " + ToString(j) + " is out of bounds [ 0, " + ToString(dims[1]) +" [.");
+                Msgr::eprint("BoundCheck", "second index ", j, " is out of bounds [ 0, ", dims[1], " [.");
             }
         }
         
@@ -413,13 +419,21 @@ namespace Tensors
         
     public:
         
-        static constexpr std::string ClassName()
+        using Msgr = Tools::Messenger<Class_T>;
+
+        template<typename A>
+        static consteval auto MethodName( const A & tag )
         {
-            return std::string("ThreadTensor2")
-                + "<" + TypeName<Scal>
-                + "," + TypeName<Int>
-                + "," + ToString(Alignment)
-                + ">";
+            return Msgr::MethodName(tag);
+        }
+        
+        static consteval auto ClassName()
+        {
+            return ct_string("ThreadTensor2")
+            + "<" + TypeName<Scal>
+            + "," + TypeName<Int>
+            + "," + to_ct_string(alignment)
+            + ">";
         }
         
     }; // ThreadTensor2

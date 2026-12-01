@@ -222,17 +222,11 @@ private:
     TOOLS_FORCE_INLINE void allocate() noexcept
     {
         safe_alloc( a, ToSize_T(n), Alignment );
-        
-//        std::allocator<Scal> allocator;
-//        a = allocator.allocate(ToSize_T(n));
     }
 
     TOOLS_FORCE_INLINE void deallocate() noexcept
     {
         safe_free(a);
-
-//        std::allocator<Scal> allocator;
-//        allocator.deallocate(a,ToSize_T(n));
     }
 
 
@@ -480,7 +474,7 @@ public:
             {
                 if constexpr (verboseQ)
                 {
-                    eprint(ClassName() + "::Read: End of file reached before buffer is filled. Stopped after reading " + ToString(i) + " < " + ToString(n) + " entries.");
+                    Msgr::eprint("Read", "End of file reached before buffer is filled. Stopped after reading ", i, " < ", n, " entries.");
                 }
                 return 1 + i;
             }
@@ -490,7 +484,7 @@ public:
         {
             if constexpr (verboseQ)
             {
-                wprint(ClassName() + "::Read: End of file not reached after buffer is filled.");
+                Msgr::wprint("Read"," End of file not reached after buffer is filled.");
             }
             return -2;
         }
@@ -505,14 +499,14 @@ public:
         
         if( s.fail() )
         {
-            eprint(ClassName() + "::ReadFromFile failed to load file " + filename.string() + "." );
+            Msgr::eprint("ReadFromFile", "failed to load file ", filename, "." );
             
             return -3;
         }
         
         if( s.bad() )
         {
-            eprint(ClassName() + "::ReadFromFile: non-recoverable error while loading file " + filename.string() + "." );
+            Msgr::eprint("ReadFromFile", "non-recoverable error while loading file ", filename, "." );
             
             return -4;
         }
@@ -523,11 +517,12 @@ public:
 
     int WriteToBinaryFile( const std::filesystem::path & filename ) const
     {
+        // TODO: Beware, this is not portable as it does not handle conversion between different endiannesses.
         std::ofstream s ( filename );
         
         if( s.fail() )
         {
-            eprint(ClassName()+"::WriteToBinaryFile: Failed to open file " + filename.string() + ".");
+            Msgr::eprint("WriteToBinaryFile", "Failed to open file ", filename, ".");
             
             return 1;
         }
@@ -539,7 +534,7 @@ public:
             TOOLS_DUMP(s.eof());
             TOOLS_DUMP(s.bad());
             
-            eprint(ClassName()+"::WriteToBinaryFile: Failed to write to file " + filename.string() + ".");
+            Msgr::eprint("WriteToBinaryFile", "Failed to write to file ", filename, ".");
             
             return 2;
         }
@@ -549,18 +544,21 @@ public:
 
     int ReadFromBinaryFile( const std::filesystem::path & filename )
     {
+        // TODO: Beware, this is not portable as it does not handle conversion between different endiannesses.
+
+        
         std::ifstream s ( filename );
         
         if( s.fail() || s.bad() )
         {
-            eprint(ClassName()+"::ReadFromBinaryFile: Failed to open file " + filename.string() + ".");
+            Msgr::eprint("ReadFromBinaryFile", "Failed to open file ", filename, ".");
             
             return 1;
         }
         
         if( s.eof() )
         {
-            eprint(ClassName()+"::ReadFromBinaryFile: File " + filename.string() + " is empty.");
+            Msgr::eprint("ReadFromBinaryFile", "File ", filename, " is empty.");
             
             return 2;
         }
@@ -569,7 +567,7 @@ public:
         
         if( s.fail() || s.bad() )
         {
-            eprint(ClassName()+"::ReadFromBinaryFile: Failed to read from file " + filename.string() + ".");
+            Msgr::eprint("ReadFromBinaryFile", "Failed to read from file ", filename, ".");
             
             return 3;
         }
@@ -579,7 +577,7 @@ public:
         
         if( !s.eof() )
         {
-            eprint(ClassName()+"::ReadFromBinaryFile: Stopped reading from file " + filename.string() + " before end of file.");
+            Msgr::eprint("ReadFromBinaryFile", "Stopped reading from file ", filename, " before end of file.");
             
             return 4;
         }

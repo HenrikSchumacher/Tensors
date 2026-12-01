@@ -2,6 +2,9 @@
 
 namespace Tensors
 {
+    template<typename T, IntQ I> class RaggedList;
+    template<IntQ I> class StringList;
+    
     /*!@brief A dynamically growing wrapper for `Tensor1` that allows pushing of several elements at once.*/
     template<typename T_0, IntQ Int>
     class alignas(ObjectAlignment) Aggregator final
@@ -10,6 +13,12 @@ namespace Tensors
 
         using Class_T = Aggregator;
         using Container_0_T = Tensor1<T_0,Int>;
+        
+        template<typename T, IntQ I>
+        friend class RaggedList;
+        
+        template<IntQ I>
+        friend class StringList;
         
     private:
 
@@ -132,6 +141,7 @@ namespace Tensors
             return std::move(container_0);
         }
         
+        /*!@brief Messing around with this can be dangerous. Do this only if you know what you are doing.*/
         mptr<T_0> data()
         {
             return container_0.data();
@@ -141,6 +151,18 @@ namespace Tensors
         {
             return container_0.data();
         }
+        
+//        /*!@brief Messing around with this can be dangerous. Do this only if you know what you are doing.*/
+//        Container_0_T & Container()
+//        {
+//            return container_0;
+//        }
+        
+        const Container_0_T & Container() const
+        {
+            return container_0;
+        }
+        
         
         template<typename S>
         void Write( S * target ) const
@@ -229,7 +251,6 @@ namespace Tensors
             );
         }
         
-
         
     public:
         

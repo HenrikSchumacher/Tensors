@@ -12,6 +12,8 @@ namespace Tensors
     public:
 
         static constexpr Int_ rank = 1;
+        
+        using Class_T = Tensor1;
     
 #include "Tensor_Common.hpp"
         
@@ -72,11 +74,7 @@ namespace Tensors
             // see https://stackoverflow.com/questions/5695548/public-friend-swap-member-function for details
             using std::swap;
             
-            if( &A == &B )
-            {
-                wprint( std::string("An object of type ") + ClassName() + " has been swapped to itself.");
-            }
-            else
+            if( &A != &B )
             {
                 swap( A.a   , B.a       );
                 swap( A.n   , B.n       );
@@ -155,11 +153,11 @@ namespace Tensors
         {
             if( a == nullptr )
             {
-                eprint(ClassName() + ": pointer is nullptr.");
+                Msgr::eprint("BoundCheck", "pointer is nullptr.");
             }
             if( OutOfBounds0Q(i) )
             {
-                eprint(ClassName() + ": first index " + ToString(i) + " is out of bounds [ 0, " + ToString(n) +" [.");
+                Msgr::eprint("BoundCheck", "first index ", i, " is out of bounds [ 0, ", n, " [.");
             }
         }
         
@@ -351,7 +349,7 @@ namespace Tensors
         {
             if( x.n != y.n )
             {
-                eprint(ClassName()+"::Dot: Sizes of vectors differ. Doing nothing.");
+                Msgr::eprint("Dot", "Sizes of input vectors differ. Returning 0.");
                 return 0;
             }
             
@@ -392,13 +390,21 @@ namespace Tensors
 
     public:
         
-        static constexpr std::string ClassName() noexcept
+        using Msgr = Tools::Messenger<Class_T>;
+
+        template<typename A>
+        static consteval auto MethodName( const A & tag )
         {
-            return std::string("Tensor1")
-                + "<" + TypeName<Scal>
-                + "," + TypeName<Int>
-                + "," + ToString(alignment)
-                + ">";
+            return Msgr::MethodName(tag);
+        }
+        
+        static consteval auto ClassName()
+        {
+            return ct_string("Tensor1")
+            + "<" + TypeName<Scal>
+            + "," + TypeName<Int>
+            + "," + to_ct_string(alignment)
+            + ">";
         }
         
     }; // Tensor1

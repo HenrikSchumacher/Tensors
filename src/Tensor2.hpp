@@ -13,6 +13,8 @@ namespace Tensors
 
         static constexpr Int_ rank = 2;
         
+        using Class_T = Tensor2;
+        
 #include "Tensor_Common.hpp"
 #include "Tensor_Common23.hpp"
         
@@ -24,7 +26,7 @@ namespace Tensors
         ,   dims { int_cast<Int>(d0), int_cast<Int>(d1) }
         {
 #ifdef TENSORS_ALLOCATION_LOGS
-            logprint(ClassName() + " constructor (size = " + ToString(Size()) + ")");
+            logprint(ClassName(), " constructor (size = ", Size(), ")");
 #endif
             allocate();
         }
@@ -174,7 +176,7 @@ namespace Tensors
             }
             else
             {
-                eprint(ClassName()+"::Write: No implementation for op available.");
+                Msgr::eprint("Write", "No implementation for operator ", ToString(op), " available.");
             }
         }
         
@@ -265,7 +267,7 @@ namespace Tensors
             }
             else
             {
-                eprint(ClassName()+"::Write: No implementation for op available.");
+                Msgr::eprint("Write", "No implementation for operator ", ToString(op), " available.");
             }
         }
         void SetIdentity( const Int thread_count = 1)
@@ -321,11 +323,11 @@ namespace Tensors
         {
             if( a == nullptr )
             {
-                eprint(ClassName() + ": pointer is nullptr.");
+                Msgr::eprint("BoundCheck", "pointer is nullptr.");
             }
             if( OutOfBounds0Q(i) )
             {
-                eprint(ClassName() + ": first index " + ToString(i) + " is out of bounds [ 0, " + ToString(dims[0]) +" [.");
+                Msgr::eprint("BoundCheck", "first index ", i, " is out of bounds [ 0, ", dims[0], " [.");
             }
         }
         
@@ -333,15 +335,15 @@ namespace Tensors
         {
             if( a == nullptr )
             {
-                eprint(ClassName() + ": pointer is nullptr.");
+                Msgr::eprint("BoundCheck", "pointer is nullptr.");
             }
             if( OutOfBounds0Q(i) )
             {
-                eprint(ClassName()+": first index " + ToString(i) + " is out of bounds [ 0, " + ToString(dims[0]) +" [.");
+                Msgr::eprint("BoundCheck", "first index ", i, " is out of bounds [ 0, ", dims[0], " [.");
             }
             if( OutOfBounds1Q(j) )
             {
-                eprint(ClassName()+": second index " + ToString(j) + " is out of bounds [ 0, " + ToString(dims[1]) +" [.");
+                Msgr::eprint("BoundCheck", "second index ", j, " is out of bounds [ 0, ", dims[1], " [.");
             }
         }
         
@@ -523,13 +525,21 @@ namespace Tensors
         
     public:
         
-        static constexpr std::string ClassName() noexcept
+        using Msgr = Tools::Messenger<Class_T>;
+
+        template<typename A>
+        static consteval auto MethodName( const A & tag )
         {
-            return std::string("Tensor2")
-                + "<" + TypeName<Scal>
-                + "," + TypeName<Int>
-                + "," + ToString(alignment)
-                + ">";
+            return Msgr::MethodName(tag);
+        }
+        
+        static consteval auto ClassName()
+        {
+            return ct_string("Tensor2")
+            + "<" + TypeName<Scal>
+            + "," + TypeName<Int>
+            + "," + to_ct_string(alignment)
+            + ">";
         }
         
     }; // Tensor2
