@@ -48,7 +48,7 @@ namespace Tensors
         
         template<IntQ d0_T, IntQ d1_T>
         ThreadTensor2( const d0_T d0, const d1_T d1, const Scal init )
-        :   n    { int_cast<Int>(ToSize_T(d0) * d1_T(d1)) }
+        :   n    { int_cast<Int>( ToSize_T(d0) * ToSize_T(d1_T(d1)) ) }
         ,   dims { int_cast<Int>(d0), int_cast<Int>(d1) }
         ,   tensors( std::vector<Tensor_T> ( d0 ) )
         {
