@@ -141,20 +141,20 @@ namespace Tensors
             template<IntQ I, IntQ J>
             TOOLS_FORCE_INLINE cptr<Scal> data( const I i, const J j ) const noexcept
             {
-                return &a.data()[n * i + j];
+                return &a.data()[n * static_cast<Int>(i) + static_cast<Int>(j)];
             }
             /*!@brief Access `j`-th element of the `i`-th vector.*/
             template<IntQ I, IntQ J>
             TOOLS_FORCE_INLINE mref<Scal> operator()( const I i, const J j) noexcept
             {
-                return a.data()[n * i + j];
+                return a.data()[n * static_cast<Int>(i) + static_cast<Int>(j)];
             }
             
             /*!@brief Access `j`-th element of the `i`-th vector, read only.*/
             template<IntQ I, IntQ J>
             TOOLS_FORCE_INLINE cref<Scal> operator()( const I i, const J j) const noexcept
             {
-                return a.data()[n * i + j];
+                return a.data()[n * static_cast<Int>(i) + static_cast<Int>(j)];
             }
             
 
