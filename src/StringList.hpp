@@ -32,9 +32,10 @@ namespace Tensors
         :   ragged_list{}
         {}
         
+        
         StringList(
-            const Int expected_sublist_count,
-            const Int expected_element_count
+            const IntQ auto expected_sublist_count,
+            const IntQ auto expected_element_count
         )
         :   ragged_list{ expected_sublist_count, expected_element_count}
         {}
@@ -47,6 +48,12 @@ namespace Tensors
         
         /*!@brief Return the total number of `char`s stored.*/
         Int CharCount() const
+        {
+            return ragged_list.ElementCount();
+        }
+        
+        /*!@brief Return the maximal size of stored strings.*/
+        Int MaxStringSize() const
         {
             return ragged_list.ElementCount();
         }
@@ -88,11 +95,11 @@ namespace Tensors
 
             stream.open(file, std::ofstream::out );
             
-            constexpr auto msg = ct_string(" Aborting.");
+            constexpr auto msg = ct_string(". Aborting.");
 
             if( !stream )
             {
-                Msgr::eprint("WriteToFile", "Could not open file ", file, ".", msg);
+                Msgr::eprint("WriteToFile", "Could not open file ", file, msg);
                 return false;
             }
 
@@ -102,7 +109,7 @@ namespace Tensors
             
             if( !stream )
             {
-                Msgr::eprint("WriteToFile", "Failed to write to file ", file, ".", msg);
+                Msgr::eprint("WriteToFile", "Failed to write to file ", file, msg);
                 return false;
             }
             
@@ -176,13 +183,13 @@ namespace Tensors
          */
         static StringList FromInString( mref<Tools::InString> s )
         {
-            constexpr auto msg = ct_string(" Returning empty FromInString.");
+            constexpr auto msg = ct_string(". Returning empty FromInString.");
             
             // needs to know all member variables
 
             if( s.FailedQ() )
             {
-                Msgr::eprint("FromInString", "InString is in failure state.", msg);
+                Msgr::eprint("FromInString", "InString is in failure state", msg);
                 return StringList();
             }
             
@@ -191,7 +198,7 @@ namespace Tensors
             s.SkipChars(&name[0],name.size());
             if( s.FailedQ() )
             {
-                Msgr::eprint("FromInString", "InString does not start with \"", name, "\". Maybe there is a type mismatch.", msg);
+                Msgr::eprint("FromInString", "InString does not start with \"", name, "\". Maybe there is a type mismatch", msg);
                 return StringList();
             }
             
@@ -222,13 +229,13 @@ namespace Tensors
             
             if( s.FailedQ() )
             {
-                Msgr::eprint("FromInString", "Failed to read from InString.", msg);
+                Msgr::eprint("FromInString", "Failed to read from InString", msg);
                 return StringList();
             }
             
             return list;
         }
-
+        
     public:
         
         using Msgr = Tools::Messenger<Class_T>;
