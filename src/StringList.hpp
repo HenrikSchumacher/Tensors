@@ -52,6 +52,12 @@ namespace Tensors
             return ragged_list.ElementCount();
         }
         
+        /*!@brief Return the total number of `char`s stored.*/
+        Int CharacterCount() const
+        {
+            return ragged_list.ElementCount();
+        }
+        
         /*!@brief Return the maximal size of stored strings.*/
         Int MaxStringSize() const
         {
@@ -78,6 +84,22 @@ namespace Tensors
             auto sublist = ragged_list.Sublist(int_cast<Int>(i));
             return { sublist.begin(), sublist.end() };
         }
+        
+        
+        const auto & Pointers() const
+        {
+            return ragged_list.Pointers();
+        }
+        
+        const auto & Characters() const
+        {
+            return ragged_list.Elements();
+        }
+        
+//        std::string_view StringView() const
+//        {
+//            return { &ragged_list.Elements().begin(), &ragged_list.Elements().end() };
+//        }
         
         /*!@brief Return the number of allocated bytes in this data structure.*/
         Size_T AllocatedByteCount() const
@@ -214,7 +236,7 @@ namespace Tensors
             
             StringList list (string_count, char_count);
             
-            list.ragged_list.ptrs.current_size = string_count;
+            list.ragged_list.ptrs.current_size = string_count + Int{1};
             list.ragged_list.elements.current_size = char_count;
             
             s.SkipChars("\npointers\n");

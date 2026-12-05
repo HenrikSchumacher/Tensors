@@ -151,6 +151,26 @@ namespace Tensors
         {
             return container_0.data();
         }
+
+        mptr<T_0> begin()
+        {
+            return container_0.data();
+        }
+        
+        cptr<T_0> begin() const
+        {
+            return container_0.data();
+        }
+
+        mptr<T_0> end()
+        {
+            return &container_0.data()[current_size];
+        }
+        
+        cptr<T_0> end() const
+        {
+            return &container_0.data()[current_size];
+        }
         
 //        /*!@brief Messing around with this can be dangerous. Do this only if you know what you are doing.*/
 //        Container_0_T & Container()
