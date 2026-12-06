@@ -160,7 +160,7 @@ namespace Tensors
         /*!@brief Export to `OutString`.*/
         bool WriteToOutString( mref<OutString> s ) const
         {
-            s << ClassName();
+            s.PutChars(ClassName());
 
             s.PutChars("\nbegin");
             s.PutChars("\nstring_count ").Put(StringCount());
@@ -170,7 +170,7 @@ namespace Tensors
             s.PutArray(ragged_list.ptrs.container_0.ReadAccess(), true, ragged_list.ptrs.Size(), "", " ", "");
             
             s.PutChars("\nstring\n");
-            s.PutChars(ragged_list.elements.container_0.data(), ToSize_T(ragged_list.elements.Size()) );
+            s.PutChars(ragged_list.elements.container_0.data(), ToSize_T(CharCount()) );
             
             s.PutChars("\nend\n");
             
