@@ -189,7 +189,6 @@ namespace Tensors
             return &a[(static_cast<Int>(i) * dims[1] + static_cast<Int>(j)) * dims[2] + static_cast<Int>(k)];
         }
         
-        
         /*!@brief Access element at position `{i,j,k}`.*/
         TOOLS_FORCE_INLINE mref<Scal> operator()( IntQ auto i, IntQ auto j, IntQ auto k ) noexcept
         {

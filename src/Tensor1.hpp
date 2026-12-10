@@ -2,7 +2,6 @@
 
 namespace Tensors
 {
-
 #define TENSOR_T Tensor1 
 
     /*!@brief A generic, contiguous, heap-allocated container that mostly behaves like a vector of size `Dim(0)`.*/
@@ -19,25 +18,23 @@ namespace Tensors
         
     public:
         
-        template<IntQ d0_T>
-        explicit Tensor1( const d0_T d0 )
+        explicit Tensor1( const IntQ auto d0 )
         :   n    { int_cast<Int>(d0) }  // Using int_cast to get error messages.
         {
 #ifdef TENSORS_ALLOCATION_LOGS
-            logprint(ClassName() + " constructor (size = " + ToString(Size()) + ")");
+            logprint(ClassName(), " constructor (size = ", Size(), ")");
 #endif
             allocate();
         }
         
-        template<IntQ d0_T>
-        Tensor1( const d0_T d0, cref<Scal> init )
+        Tensor1( const IntQ auto d0, cref<Scal> init )
         :   Tensor1( d0 ) // Using int_cast to get error messages.
         {
             Fill( init );
         }
         
-        template<typename S, IntQ d0_T>
-        Tensor1( cptr<S> a_, const d0_T d0 )
+        template<typename S>
+        Tensor1( cptr<S> a_, const IntQ auto d0 )
         :   Tensor1( d0 )
         {
             Read(a_);
@@ -48,7 +45,7 @@ namespace Tensors
         :   n    ( other.n    )
         {
         #ifdef TENSORS_ALLOCATION_LOGS
-            logprint(ClassName() + " copy-constructor (size = " + ToString(other.Size()) + ")");
+            logprint(ClassName(), " copy-constructor (size = ", other.Size(), ")");
         #endif
             allocate();
             Read(other.a);
@@ -60,7 +57,7 @@ namespace Tensors
         :   n    ( other.Size()    )
         {
         #ifdef TENSORS_ALLOCATION_LOGS
-            logprint(ClassName() + " copy-cast constuctor (size = " + ToString(other.Size()) + ")");
+            logprint(ClassName(), " copy-cast constuctor (size = ", other.Size(), ")");
         #endif
             allocate();
             Read(other.data());
@@ -69,7 +66,7 @@ namespace Tensors
         inline friend void swap( TENSOR_T & A, TENSOR_T & B) noexcept
         {
         #ifdef TENSORS_ALLOCATION_LOGS
-            logprint(ClassName() + " swap (sizes = {" + ToString(A.Size()) + "," + ToString(B.Size()) + "})");
+            logprint(ClassName(), " swap (sizes = {", A.Size(), ",", B.Size(), "})");
         #endif
             // see https://stackoverflow.com/questions/5695548/public-friend-swap-member-function for details
             using std::swap;
@@ -86,7 +83,7 @@ namespace Tensors
         mref<TENSOR_T> operator=( const TENSOR_T & other )
         {
         #ifdef TENSORS_ALLOCATION_LOGS
-                logprint(ClassName() + " copy-assignment (size = " + ToString(other.Size()) + ")");
+                logprint(ClassName(), " copy-assignment (size = ", other.Size(), ")");
         #endif
             if( this != &other )
             {
@@ -95,7 +92,7 @@ namespace Tensors
                     n = other.n;
 
 #ifdef TENSORS_ALLOCATION_LOGS
-                    logprint( ClassName() + " reallocation (size = " + ToString(other.Size()) + ")");
+                    logprint(ClassName(), " reallocation (size = ", other.Size(), ")");
         #endif
                     
                     safe_free(a);
@@ -116,13 +113,13 @@ namespace Tensors
         {
 
         #ifdef TENSORS_ALLOCATION_LOGS
-            logprint(ClassName() + " copy-cast-assignment (size = " + ToString(other.Size()) + ")");
+            logprint(ClassName(), " copy-cast-assignment (size = ", other.Size(),")");
         #endif
 
             if( std::cmp_not_equal( Dim(0), other.Dim(0) ) )
             {
         #ifdef TENSORS_ALLOCATION_LOGS
-                logprint(ClassName() + " reallocation (size = " + ToString(other.Size()) + ")");
+                logprint(ClassName(), " reallocation (size = ", other.Size(),")");
         #endif
                 n = int_cast<Int>(other.Dim(0));
                 safe_free(a);

@@ -56,6 +56,18 @@ namespace Tensors
         );
     }
 
+    template<
+        Size_T N = VarSize, typename C = std::less<>,
+        typename T, IntQ Int
+    >
+    Tensor1<Int,Int> Ordering( cptr<T> key, Int n, C comp = C() )
+    {
+        Tensor1<Int,Int> perm ( n );
+        
+        Ordering<N>(key, perm.data(), n, comp);
+        
+        return perm;
+    }
 }
 
 

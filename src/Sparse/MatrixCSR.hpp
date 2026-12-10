@@ -958,7 +958,9 @@ namespace Tensors
 //####          Matrix Multiplication
 //###########################################################
             
-            // Use own nonzero values.
+            
+            // Compute Y = alpha * A * X + beta * Y.
+            // X and Y are dense matrices with nrhs columns.
             template<Int NRHS = VarSize, typename a_T, typename X_T, typename b_T, typename Y_T>
             void Dot(
                 const a_T alpha, cptr<X_T> X, const Int ldX,
@@ -969,7 +971,8 @@ namespace Tensors
                 this->template Dot_<NRHS>( values.data(), alpha, X, ldX, beta, Y, ldY, nrhs );
             }
             
-            // Use own nonzero values.
+            // Compute Y = alpha * A * X + beta * Y.
+            // X and Y are dense matrices with nrhs columns.
             template<Int NRHS = VarSize, typename a_T, typename X_T, typename b_T, typename Y_T>
             void Dot(
                 const a_T alpha, cptr<X_T> X,
