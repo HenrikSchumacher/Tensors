@@ -50,7 +50,7 @@ friend std::basic_ostream<C,T> & operator<<(std::basic_ostream<C,T> & stream, co
 /*!@brief Write to OutString.*/
 bool WriteToOutString( mref<OutString> s ) const
 {
-    constexpr auto tag = ct_string("WriteToOutString");
+    [[maybe_unused]] constexpr auto tag = ct_string("WriteToOutString");
     
     TOOLS_PTIMER(timer,MethodName(tag));
 
