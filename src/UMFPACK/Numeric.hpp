@@ -1,30 +1,42 @@
 class Numeric
 {
+public:
+    
+    friend class UMFPACK;
+    
 private:
     
     void * ptr  = nullptr;
-    int status  = - 1;
+    int status  = - 1000;
     bool readyQ = false;
     
+    static constexpr Real * null = nullptr;
 public:
     
     Numeric() = default;
     
-    Numeric( mref<Symbolic> symbolic, cptr<Int> Ap, cptr<Ai> Ai, cptr<Scal> values )
+    Numeric( cref<Symbolic> symbolic, cptr<Int> Ap, cptr<Int> Ai, const Scal * const values )
+    :   Numeric()
     {
+        TOOLS_PTIMER(timer,MethodName("Numeric") );
+        
+        if constexpr ( debugQ )
+        {
+            TOOLS_LOGDUMP(ptr);
+        }
+        
         if( !symbolic.ReadyQ() )
         {
-            Msgr::eprint("Numeric", "Called with uninitialized symbolic factorization. symbolic_status. Returning invalid numeric factorization.")
-            );
+            Msgr::eprint("Numeric", "Called with uninitialized symbolic factorization. Returning invalid numeric factorization.");
         }
         
-        if( symbolic.Status() != UMFPACK_OK )
+        if( symbolic.Status() != okayQ )
         {
-            Msgr::eprint("Numeric", "Called with invalid symbolic factorization. symbolic_status = ", symbolic.Status(), ". Message: ", Symbolic::ErrorMessage(symbolic), " Returning invalid numeric factorization."
+            Msgr::eprint("Numeric", "Called with invalid symbolic factorization. symbolic_status = ", symbolic.Status(), ". Message: ", symbolic.StatusMessage(), " Returning invalid numeric factorization."
             );
         }
         
-        Real * Ax = reinterpret_cast<Real *>(values);
+        const Real * const Ax = reinterpret_cast<const Real * const>(values);
 
         if constexpr( SameQ<Int,Int64> )
         {
@@ -49,19 +61,61 @@ public:
             }
         }
         
-        if( status != UMFPACK_OK )
+        if constexpr ( debugQ )
         {
-            Msgr::eprint("Numeric", "Returned error code is ", status, ". Message: ", Numeric::ErrorMessage(status), " Returning invalid numeric factorization." );
+            TOOLS_LOGDUMP(status);
+            TOOLS_LOGDUMP(StatusMessage());
+            TOOLS_LOGDUMP(ptr);
+        }
+
+        if( status != okayQ )
+        {
+            Msgr::eprint("Numeric", "Returned error code is ", status, ". Message: ", Numeric::StatusMessage(), "." );
             readyQ = false;
             return;
         }
         
         readyQ = true;
+        
+        if constexpr ( debugQ )
+        {
+            TOOLS_LOGDUMP(ptr);
+        }
+    }
+    
+    Numeric (const Numeric &) = delete;
+    Numeric & operator= (const Numeric &) = delete;
+    
+    friend void swap ( Numeric & A, Numeric & B )  noexcept
+    {
+        if( &A == &B ) { return; }
+        std::swap(A.ptr   , B.ptr   );
+        std::swap(A.status, B.status);
+        std::swap(A.readyQ, B.readyQ);
+    }
+    
+    Numeric( Numeric && other )  noexcept
+    {
+        swap(*this,other);
+    }
+    
+    Numeric & operator=( Numeric && other ) noexcept
+    {
+        swap(*this,other);
+        
+        return *this;
     }
     
     ~Numeric()
     {
+        TOOLS_PTIMER(timer,MethodName("~Numeric") );
+        
         if( ptr == nullptr ) { return; }
+        
+        if constexpr ( debugQ )
+        {
+            TOOLS_LOGDUMP(ptr);
+        }
         
         if constexpr( SameQ<Int,Int64> )
         {
@@ -87,6 +141,11 @@ public:
         }
         
         ptr = nullptr;
+        
+        if constexpr ( debugQ )
+        {
+            TOOLS_LOGDUMP(ptr);
+        }
     }
     
     bool ReadyQ() const
@@ -94,7 +153,17 @@ public:
         return readyQ;
     }
     
-    static std::string ErrorMessage( int status_ )
+    int Status() const
+    {
+        return status;
+    }
+    
+    std::string_view StatusMessage() const
+    {
+        return StatusMessage(status);
+    }
+    
+    static std::string_view StatusMessage( int status_ )
     {
         switch(status_)
         {

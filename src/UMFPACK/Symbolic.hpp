@@ -3,6 +3,7 @@ class Symbolic
 public:
     
     friend class Numeric;
+    friend class UMFPACK;
     
 private:
     
@@ -10,12 +11,23 @@ private:
     int  status = - 1;
     bool readyQ = false;
     
+    static constexpr Real * null = nullptr;
 public:
     
     Symbolic() = default;
     
-    Symbolic( const Int m, cont Int m, cptr<Int> Ap, cptr<Int> Ai )
+    Symbolic( const Int m, const Int n, cptr<Int> Ap, cptr<Int> Ai )
+    :   ptr    { nullptr }
+    ,   status { -1 }
+    ,   readyQ { false }
     {
+        TOOLS_PTIMER(timer,MethodName("Symbolic") );
+        
+        if constexpr ( debugQ )
+        {
+            TOOLS_LOGDUMP(ptr);
+        }
+        
         if constexpr( SameQ<Int,Int64> )
         {
             if constexpr( SameQ<Scal,Real64> )
@@ -39,25 +51,63 @@ public:
             }
         }
         
-        if( status != UMFPACK_OK )
+        if constexpr ( debugQ )
         {
-            Msgr::eprint("Symbolic", "Returned error code is ", status, ". Message: ", ErrorMessage(status));
+            TOOLS_LOGDUMP(status);
+            TOOLS_LOGDUMP(StatusMessage());
+            TOOLS_LOGDUMP(ptr);
+        }
+        
+        if( status != okayQ )
+        {
+            Msgr::eprint("Symbolic", "Returned error code is ", status, ". Message: ", StatusMessage());
             readyQ = false;
             return;
         }
         
-        ready = true;
+        readyQ = true;
     }
+    
+    Symbolic (const Symbolic &) = delete;
+    Symbolic & operator= (const Symbolic &) = delete;
+    
+    friend void swap ( Symbolic & A, Symbolic & B )  noexcept
+    {
+        if( &A == &B ) { return; }
+        std::swap(A.ptr   , B.ptr   );
+        std::swap(A.status, B.status);
+        std::swap(A.readyQ, B.readyQ);
+    }
+    
+    Symbolic( Symbolic && other )  noexcept
+    {
+        swap(*this,other);
+    }
+    
+    Symbolic & operator=( Symbolic && other ) noexcept
+    {
+        swap(*this,other);
+        
+        return *this;
+    }
+
     
     ~Symbolic()
     {
+        TOOLS_PTIMER(timer,MethodName("~Symbolic") );
+        
         if( ptr == nullptr ) { return; }
+        
+        if constexpr ( debugQ )
+        {
+            TOOLS_LOGDUMP(ptr);
+        }
         
         if constexpr( SameQ<Int,Int64> )
         {
             if constexpr( SameQ<Scal,Real64> )
             {
-                umfpack_dl_free_symbolic(&symbolic);
+                umfpack_dl_free_symbolic(&ptr);
             }
             else if constexpr( SameQ<Scal,Complex64> )
             {
@@ -75,8 +125,13 @@ public:
                 umfpack_zi_free_symbolic(&ptr);
             }
         }
-            
+
         ptr = nullptr;
+        
+        if constexpr ( debugQ )
+        {
+            TOOLS_LOGDUMP(ptr);
+        }
     }
     
     
@@ -85,7 +140,17 @@ public:
         return readyQ;
     }
     
-    static std::string ErrorMessage( int status_ )
+    int Status() const
+    {
+        return status;
+    }
+    
+    std::string_view StatusMessage() const
+    {
+        return StatusMessage(status);
+    }
+    
+    static std::string_view StatusMessage( int status_ )
     {
         switch(status_)
         {

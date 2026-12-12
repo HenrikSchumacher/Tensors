@@ -30,6 +30,11 @@ namespace Tensors
         class Symbolic;
         class Numeric;
         
+        
+        static constexpr Real * null = nullptr;
+        static constexpr int okayQ = UMFPACK_OK;
+        static constexpr bool debugQ = true;
+        
 #include "src/UMFPACK/Symbolic.hpp"
 #include "src/UMFPACK/Numeric.hpp"
         
@@ -37,9 +42,7 @@ namespace Tensors
     private:
         
         Symbolic symbolic;
-        Numeric numeric;
-        
-        Real * null = nullptr;
+        Numeric  numeric;
         
         Pattern_T pattern;
         Tensor1<Scal,Int> values;
@@ -47,8 +50,6 @@ namespace Tensors
         Tensor1<Scal,Int> x_buffer;
         Tensor1<Scal,Int> b_buffer;
         
-        int symbolic_status = -1;
-        int numeric_status  = -1;
         int solve_status    = -1;
         
     public:
@@ -56,7 +57,10 @@ namespace Tensors
         // No default constructor
         UMFPACK() = delete;
         // Destructor
-        ~UMFPACK(){}
+        ~UMFPACK()
+        {
+            TOOLS_PTIMER(timer,MethodName("~UMFPACK") );
+        }
         // Copy constructor
         UMFPACK( const UMFPACK & other ) = delete;
         // Copy assignment operator
@@ -75,7 +79,8 @@ namespace Tensors
         ,   x_buffer { pattern.ColCount() }
         ,   b_buffer { pattern.RowCount() }
         {
-            this->SymbolicFactorization();
+            TOOLS_PTIMER(timer,MethodName("UMFPACK") );
+            SymbolicFactorization();
         }
         
         
@@ -86,19 +91,18 @@ namespace Tensors
         )
         :   UMFPACK ( m_, n_, outer_, inner_ )
         {
-            this->SymbolicFactorization();
-            this->NumericFactorization(values_);
+            NumericFactorization(values_);
         }
         
         
         template<typename ExtScal, IntQ ExtInt, IntQ ExtLInt, Parallel_T ExtparQ>
         explicit UMFPACK( cref<Sparse::MatrixCSR<ExtScal,ExtInt,ExtLInt,ExtparQ>> A )
-        :   UMFPACK( A.RowCount(), A.ColCount(), A.Outer(), A.Inner(), A.Values() )
+        :   UMFPACK( A.RowCount(), A.ColCount(), A.Outer().data(), A.Inner().data(), A.Values().data() )
         {}
         
         template<typename ExtScal, IntQ ExtInt, IntQ ExtLInt, Parallel_T ExtparQ>
         explicit UMFPACK( cref<Sparse::BinaryMatrixCSR<ExtScal,ExtInt,ExtparQ>> A )
-        :   UMFPACK( A.RowCount(), A.ColCount(), A.Outer(), A.Inner() )
+        :   UMFPACK( A.RowCount(), A.ColCount(), A.Outer().data(), A.Inner().data() )
         {}
 
         
@@ -140,9 +144,19 @@ namespace Tensors
             return symbolic.Status();
         }
         
+        bool SymbolicReadyQ() const
+        {
+            return symbolic.ReadyQ();
+        }
+        
         int NumericStatus() const
         {
             return numeric.Status();
+        }
+        
+        bool NumericReadyQ() const
+        {
+            return numeric.ReadyQ();
         }
         
         
@@ -151,22 +165,21 @@ namespace Tensors
             return solve_status;
         }
         
-        
         void SymbolicFactorization()
         {
-            if( symbolic.ReadyQ() ) { return; }
+            TOOLS_PTIMER(timer,MethodName("SymbolicFactorization") );
             
-            TOOLS_PTIMER(timer,Method("SymbolicFactorization") );
+            if( symbolic.ReadyQ() && (symbolic.Status() == okayQ) )
+            {
+                Msgr::wprint("SymbolicFactorization", "The symbolics factorization is already performed and in valid state. Aborting.");
+                return;
+            }
             
-            const Int m = pattern.RowCount();
-            const Int n = pattern.ColCount();
-            
-            Int * Ap = pattern.Outer().data();
-            Int * Ai = pattern.Inner().data();
-            
-            symbolic = SymbolicFactorizationContainer(
+            symbolic = Symbolic(
                 pattern.RowCount(), pattern.ColCount(), pattern.Outer().data(), pattern.Inner().data()
             );
+
+            TOOLS_LOGDUMP(symbolic.ptr);
         }
 
         
@@ -175,16 +188,15 @@ namespace Tensors
         void NumericFactorization( cptr<ExtScal> a_ )
         {
             values.Read(a_);
-            
-            NumericFactorization(true);
+            NumericFactorization();
         }
         
-        void NumericFactorization( bool force = false )
+        void NumericFactorization()
         {
             TOOLS_PTIMER(timer,MethodName("NumericFactorization"));
-            
-            // Don't factorize again.
-            if( !force && numeric.ReadyQ() ) { return; }
+
+            // Make sure to deallocate first to not increase peak memory.
+            numeric = Numeric();
             
             numeric = Numeric(symbolic, pattern.Outer().data(), pattern.Inner().data(), values.data());
         }
@@ -222,7 +234,7 @@ namespace Tensors
             Op op = Op::Id, F_T alpha_flag, F_T beta_flag,
             typename a_T, typename B_T, typename b_T, typename X_T
         >
-        void Solve( const a_T alpha, cptr<B_T> B, const b_T beta, mptr<X_T> X )
+        int Solve( const a_T alpha, cptr<B_T> B, const b_T beta, mptr<X_T> X )
         {
             constexpr auto tag = ct_string("Solve")
                 + "<" + TypeName<a_T>
@@ -230,24 +242,24 @@ namespace Tensors
                 + "," + TypeName<b_T>
                 + "," + TypeName<X_T>
                 + ">";
+
+            TOOLS_PTIMER(timer,MethodName(tag));
             
+            constexpr auto msg = ". Aborting.";
             
             if( !numeric.ReadyQ() )
             {
-                Msgr::eprint(tag, "NumericFactorization has not been called, yet." );
-                return;
+                Msgr::eprint(tag, "NumericFactorization has not been called, yet", msg );
+                return 1;
             }
             
-            if( numeric.Status() != UMFPACK_OK )
+            if( numeric.Status() != okayQ )
             {
-                Msgr::eprint(tag, "Called without valid numeric factorization. numeric.Status() = ", numeric.Status(), "." );
-                return;
+                Msgr::eprint(tag, "Called without valid numeric factorization. numeric.Status() = ", numeric.Status(), msg );
+                return 1;
             }
             
-            
-            TOOLS_PTIMER(timer,MethodName(tag));
-            
-            // UMFPACK works with CSC format; we use CSR format.
+            // UMFPACK works with CSC format; we prefer CSR format.
             // Hence, we have to make sure that things are correctly transposed.
 
             const int mode = this->template SolveMode<op>();
@@ -278,7 +290,7 @@ namespace Tensors
                 else if constexpr( SameQ<Scal,Complex64> )
                 {
                     solve_status = umfpack_zl_solve(
-                        mode,Ap,Ai,Ax,null,x_ptr,null,b_ptr,null.ptr,numeric,null,null
+                        mode,Ap,Ai,Ax,null,x_ptr,null,b_ptr,numeric.ptr,null,null
                     );
                 }
             }
@@ -301,6 +313,7 @@ namespace Tensors
             if( solve_status != 0 )
             {
                 Msgr::eprint("Solve", "Returned error code is ", solve_status, ".");
+                return solve_status;
             }
 
             // We have to conjugate x to emulate the conjugate-transpose solve.
@@ -310,6 +323,8 @@ namespace Tensors
             >(
                 alpha, x_buffer.data(), beta, X, ColCount()
             );
+            
+            return 0;
         }
         
         template<Op op = Op::Id, typename B_T, typename X_T>
@@ -318,29 +333,35 @@ namespace Tensors
             this->template Solve<op,F_T::Plus,F_T::Zero>( Scal(1), B, Scal(0), X );
         }
         
-        
         std::pair<Scal,Real> Determinant()
         {
             constexpr auto tag = ct_string("Determinant");
             
             TOOLS_PTIMER(timer,MethodName(tag));
             
-//            if( (symbolic.Status() != UMFPACK_OK)  )
-//            {
-//                Msgr::wprint(tag, "Called without valid symbolic factorization. symbolic.Status() = ", symbolic.Status(), "." );
-//                return std::pair<Scal,Real>( 0, 0 );
-//            }
+            if( !symbolic.ReadyQ() )
+            {
+                Msgr::eprint(tag, "SymbolicFactorization has not been called, yet." );
+                
+                return std::pair<Scal,Real>( Scalar::NaN<Scal>, 0 );
+            }
+            
+            if( (symbolic.Status() != okayQ)  )
+            {
+                Msgr::wprint(tag, "Called without valid symbolic factorization. symbolic.Status() = ", symbolic.Status(), "." );
+                return std::pair<Scal,Real>( Scalar::NaN<Scal>, 0 );
+            }
             
             if( !numeric.ReadyQ() )
             {
                 Msgr::eprint(tag, "NumericFactorization has not been called, yet." );
-                return std::pair<Scal,Real>( 0, 0 );
+                return std::pair<Scal,Real>( Scalar::NaN<Scal>, 0 );
             }
             
-            if( (numeric.Status() != UMFPACK_OK) )
+            if( (numeric.Status() != okayQ) )
             {
                 Msgr::wprint(tag, "Called without valid numeric factorization. numeric.Status() = ", numeric.Status(), "." );
-                return std::pair<Scal,Real>( 0, 0 );
+                return std::pair<Scal,Real>( Scalar::NaN<Scal>, 0 );
             }
             
             Scal Mx;
@@ -401,7 +422,7 @@ namespace Tensors
         
         static consteval auto ClassName()
         {
-            return ct_string("UMFPACK<") + TypeName<Scal> + ">";
+            return ct_string("UMFPACK<") + TypeName<Scal> + "," + TypeName<Int> + ">";
         }
         
     }; // class UMFPACK
