@@ -4,11 +4,11 @@ public:
     {
         if( !SN_initializedQ )
         {
-            TOOLS_PTIMER(timer,ClassName()+"::SymbolicFactorization");
+            TOOLS_PTIMER(timer,MethodName("SymbolicFactorization"));
             
             (void)PostOrdering();
 
-            switch ( SN_strategy )
+            switch ( settings.supernode_strategy )
             {
                 case SupernodeStrategy_T::Maximal:
                 {
@@ -76,7 +76,7 @@ protected:
         
         // We avoid storing the sparsity pattern of U in CSR format. Instead, we remember where we can find U's column indices of the i-th row within the row pointers SN_inner of the supernodes.
 
-        TOOLS_PTIMER(timer,ClassName()+"::FindAmalgamatedSupernodes");
+        TOOLS_PTIMER(timer,MethodName("FindAmalgamatedSupernodes"));
         
         // temporary arrays
     //            Tensor1<Int,Int> prev_row(n);// Array to aggregate column indices of previous row of U.
@@ -109,7 +109,7 @@ protected:
         
         // To be filled with the column indices of super nodes.
         // Will later be moved to SN_inner.
-        Aggregator<Int,LInt> SN_inner_agg ( 2 * A.NonzeroCount(), thread_count );
+        Aggregator<Int,LInt> SN_inner_agg ( 2 * A.NonzeroCount(), ThreadCount() );
         
         // Start first supernode.
         SN_rp[0]     = 0;
@@ -187,7 +187,7 @@ protected:
                 }
 
                 // TODO: Do some meaningful check here.
-                bool amalgamateQ = (SN_count > Int(0)) && (curr_n_0 + prev_n_0 <= amalgamation_threshold);
+                bool amalgamateQ = (SN_count > Int(0)) && (curr_n_0 + prev_n_0 <= AmalgamationThreshold());
                 
                 if( amalgamateQ )
                 {
@@ -263,7 +263,7 @@ protected:
         
         // We avoid storing the sparsity pattern of U in CSR format. Instead, we remember where we can find U's column indices of the i-th row within the row pointers SN_inner of the supernodes.
 
-        TOOLS_PTIMER(timer,ClassName()+"::FindMaximalSupernodes");
+        TOOLS_PTIMER(timer,MethodName("FindMaximalSupernodes"));
         
         // temporary arrays
 //            Tensor1<Int,Int> prev_row(n);// Array to aggregate column indices of previous row of U.
@@ -296,7 +296,7 @@ protected:
         
         // To be filled with the column indices of super nodes.
         // Will later be moved to SN_inner.
-        Aggregator<Int,LInt> SN_inner_agg ( 2 * A.NonzeroCount(), thread_count );
+        Aggregator<Int,LInt> SN_inner_agg ( 2 * A.NonzeroCount(), ThreadCount() );
         
         // Start first supernode.
         SN_rp[0]     = 0;
@@ -446,7 +446,7 @@ protected:
 
     void FindFundamentalSupernodes()
     {
-        TOOLS_PTIMER(timer,ClassName()+"FindFundamentalSupernodes");
+        TOOLS_PTIMER(timer,MethodName("FindFundamentalSupernodes"));
         // Compute supernodal symbolic factorization with so-called _fundamental supernodes_.
         // See Liu, Ng, Peyton - On Finding Supernodes for Sparse Matrix Computations,
         // https://www.osti.gov/servlets/purl/6756314
@@ -482,7 +482,7 @@ protected:
         
         // To be filled with the column indices of super nodes.
         // Will later be moved to SN_inner.
-        Aggregator<Int,LInt> SN_inner_agg ( LInt(2) * A.NonzeroCount(), thread_count );
+        Aggregator<Int,LInt> SN_inner_agg ( LInt(2) * A.NonzeroCount(), ThreadCount() );
         
         // Start first supernode.
         SN_rp[0]     = 0;
@@ -624,7 +624,7 @@ protected:
 
     bool TestRowToSupernode()
     {
-        TOOLS_PTIMER(timer,ClassName()+"TestRowToSupernode");
+        TOOLS_PTIMER(timer,MethodName("TestRowToSupernode"));
         
         bool succeededQ = true;
         
@@ -639,7 +639,7 @@ protected:
                 {
                     succeededQ = false;
                     
-                    eprint(std::string("row_to_SN[")+ToString(i)+"] != " + ToString(s));
+                    Msgr::eprint("TestRowToSupernode", "row_to_SN[",i,"] != ",s);
                 }
             }
         }

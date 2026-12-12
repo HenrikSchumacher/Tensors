@@ -8,7 +8,7 @@ public:
 
         if( ! eTree_initializedQ )
         {
-            TOOLS_PTIMER(timer,ClassName()+"::EliminationTree");
+            TOOLS_PTIMER(timer,MethodName("EliminationTree"));
 
             // See Bollhöfer, Schenk, Janalik, Hamm, Gullapalli - State-of-the-Art Sparse Direct Solvers
             // See Scott, Tuma - Algorithms for Sparse Linear Systems, Algorithm 4.2
@@ -60,7 +60,7 @@ public:
                 n, A.Outer().data(), A.Inner().data(), parents.data()
             );
 
-            eTree = Tree_T( std::move(parents), thread_count );
+            eTree = Tree_T( std::move(parents), ThreadCount() );
 
             eTree_initializedQ = true;
         }

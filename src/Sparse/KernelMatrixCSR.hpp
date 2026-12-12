@@ -279,7 +279,7 @@ namespace Tensors
             {
                 return std::string("Sparse::KernelMatrixCSR")
                 + "<" + kernel.ClassName()
-                + "," + ToString(parQ)
+                + "," + to_ct_string(parQ)
                 + ">";
             }
             

@@ -15,6 +15,7 @@ namespace Tensors
         {
         public:
             
+            using Class_T       = ApproximateMinimumDegree;
             using Permutation_T = Permutation<Int,parQ>;
             
             // Default constuctor
@@ -35,7 +36,7 @@ namespace Tensors
                 mptr<I_1> rp_, mptr<I_2> ci_, const I_3 n_, const I_4 final_thread_count = 1
             )
             {
-                TOOLS_PTIMER(timer,ClassName()+"::operator()");
+                TOOLS_PTIMER(timer,MethodName("operator()"));
                 const Int64 n = n_;
                 
                 Tensor1<Int64,Int64> rp ( rp_, n + 1  );
@@ -61,15 +62,15 @@ namespace Tensors
                 
                 if( status == AMD_OUT_OF_MEMORY )
                 {
-                    eprint("ApproximateMinimumDegree: Out of memory.");
+                    Msgr::eprint("operator()", "Out of memory.");
                 }
                 else if( status == AMD_INVALID )
                 {
-                    eprint("ApproximateMinimumDegree: Inputs are invalid.");
+                    Msgr::eprint("operator()", "Inputs are invalid.");
                 }
                 else if( status == AMD_OK_BUT_JUMBLED )
                 {
-                    wprint("ApproximateMinimumDegree: Inputs have unordered column indices, but they are otherwise correct.");
+                    Msgr::wprint("operator()", "Inputs have unordered column indices, but they are otherwise correct.");
                 }
                 
                 return Permutation_T( perm.data(), int_cast<Int>(n), Inverse::False, int_cast<Int>(final_thread_count) );
@@ -77,9 +78,17 @@ namespace Tensors
             
         public:
             
-            static constexpr std::string ClassName()
+            using Msgr = Tools::Messenger<Class_T>;
+
+            template<typename A>
+            static consteval auto MethodName( const A & tag )
             {
-                return std::string("ApproximateMinimumDegree")+ "<" + TypeName<Int> + "," + ToString(base) + ">";
+                return Msgr::MethodName(tag);
+            }
+            
+            static consteval auto ClassName()
+            {
+                return ct_string("ApproximateMinimumDegree")+ "<" + TypeName<Int> + "," + to_ct_string(base) + ">";
             }
             
         }; // class ApproximateMinimumDegree

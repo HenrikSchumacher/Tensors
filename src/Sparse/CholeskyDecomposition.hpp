@@ -93,114 +93,11 @@ namespace Tensors
             
             static constexpr Parallel_T parQ = parQ_;
             
-            using BinaryMatrix_T     = Sparse::BinaryMatrixCSR<Int,LInt,parQ>;
-            using Matrix_T           = Sparse::MatrixCSR<Scal,Int,LInt,parQ>;
-            using Tree_T             = Tree<Int,parQ>;
-            using Permutation_T      = Permutation<Int,parQ>;
-            
-            using Factorizer_LL_T    = CholeskyFactorizer_LeftLooking<Scal,Int,LInt>;
-            using Factorizer_MF_T    = CholeskyFactorizer_Multifrontal<Scal,Int,LInt>;
-            
-            using Update_T           = Tensor2<Scal,LInt>;
-//            using Update_T           = Scal *;
-            
-            friend Factorizer_LL_T;
-            friend Factorizer_MF_T;
-            
-            friend class UpperSolver<false,Scal,Int,LInt>;
-            friend class UpperSolver<true, Scal,Int,LInt>;
-            friend class LowerSolver<false,false,Scal,Int,LInt>;
-            friend class LowerSolver<true, false,Scal,Int,LInt>;
-            friend class LowerSolver<false,true, Scal,Int,LInt>;
-            friend class LowerSolver<true, true, Scal,Int,LInt>;
-            
-            using VectorContainer_T = Tensor1<Scal,LInt>;
+            using Class_T            = CholeskyDecomposition;
 
-            enum struct SupernodeStrategy_T : Int8
-            {
-                Maximal     = 0,
-                Fundamental = 1,
-                Amalgamated = 2
-            };
+#include "CholeskyDecomposition/Types.hpp"
             
-            enum struct FactorizationMethod_T : Int8
-            {
-                Multifrontal = 0,
-                LeftLooking  = 1
-            };
-            
-            class NumericalFactorization_T
-            {
-            public:
-                
-                friend class CholeskyDecomposition<Scal,Int,LInt,Parallel>;
-                friend class CholeskyDecomposition<Scal,Int,LInt,Sequential>;
-                friend class UpperSolver<false,Scal,Int,LInt>;
-                friend class UpperSolver<true, Scal,Int,LInt>;
-                friend class LowerSolver<false,false,Scal,Int,LInt>;
-                friend class LowerSolver<true, false,Scal,Int,LInt>;
-                friend class LowerSolver<false,true, Scal,Int,LInt>;
-                friend class LowerSolver<true, true, Scal,Int,LInt>;
-                friend class CholeskyFactorizer_LeftLooking<Scal,Int,LInt>;
-                friend class CholeskyFactorizer_Multifrontal<Scal,Int,LInt>;
-                
-            private:
-                
-                Tensor1<Scal,LInt> tri_val;
-                Tensor1<Scal,LInt> rec_val;
-
-                bool factorizedQ = false;
-                bool goodQ       = false;
-                
-            public:
-                
-                NumericalFactorization_T() = default;
-                
-                NumericalFactorization_T(
-                    const LInt tri_size, const LInt rec_size
-                )
-                :   tri_val ( tri_size )
-                ,   rec_val ( rec_size )
-                {}
-                
-                bool NumericallyFactorizedQ() const
-                {
-                    return factorizedQ;
-                }
-                
-                bool NumericallyGoodQ() const
-                {
-                    return goodQ;
-                }
-                
-                LInt TriangularValueSize() const
-                {
-                    return tri_val.Size();
-                }
-                
-                LInt RectangularValueSize() const
-                {
-                    return rec_val.Size();
-                }
-                
-                friend void swap(
-                    NumericalFactorization_T && A_,
-                    NumericalFactorization_T && B_
-                ) noexcept
-                {
-                    swap( A_.tri_val,       B_.tri_val      );
-                    swap( A_.rec_val,       B_.rec_val      );
-                    swap( A_.factorizedQ,   B_.factorizedQ  );
-                    swap( A_.goodQ,         B_.goodQ        );
-                }
-                
-                Size_T AllocatedByteCount() const
-                {
-                    return sizeof(Scal) * ToSize_T(tri_val.Size() + rec_val.Size());
-                }
-            };
-            
-        protected:
+        private:
             
             static constexpr Int izero = 0;
             static constexpr Int ione  = 1;
@@ -209,7 +106,9 @@ namespace Tensors
             static constexpr Real one  = 1;
             
             Int n = 0;
-            Int thread_count = 1;
+            
+            Settings_T settings;
+//            Int thread_count = 1;
             
             Permutation_T perm; // row and column permutation of the nonzeros of the matrix.
             
@@ -218,7 +117,8 @@ namespace Tensors
             Tensor1<LInt,LInt> A_inner_perm; // permutation of the nonzero values. Needed for reading in.
             
             Tensor1<Scal,LInt> A_val;
-            Scal reg = 0;
+//            Scal reg = 0;
+            bool values_loadedQ = false;
             
             // elimination tree
             bool eTree_initializedQ = false;
@@ -229,10 +129,10 @@ namespace Tensors
             
             // Supernode data:
             
-            Int  amalgamation_threshold = 4;
+//            Int  amalgamation_threshold = 4;
             bool SN_initializedQ        = false;
             
-            SupernodeStrategy_T SN_strategy = SupernodeStrategy_T::Maximal;
+//            SupernodeStrategy_T SN_strategy = SupernodeStrategy_T::Maximal;
             // Number of supernodes.
             Int SN_count = 0;
             
@@ -285,8 +185,7 @@ namespace Tensors
             
             NumericalFactorization_T SN_data;
             
-            FactorizationMethod_T factorization_method = FactorizationMethod_T::Multifrontal;
-
+//            FactorizationMethod_T factorization_method = FactorizationMethod_T::Multifrontal;
             
             std::vector<Update_T> SN_updates;
             
@@ -306,70 +205,9 @@ namespace Tensors
             // TODO: If I want to parallelize the solve phase, I have to provide each thread with its own X_scratch.
             
             std::vector<std::mutex> row_mutexes;
-            
+
         public:
             
-            template<IntQ ExtLInt, IntQ ExtInt>
-            CholeskyDecomposition(
-                cptr<ExtLInt> A_outer,
-                cptr<ExtInt>  A_inner,
-                Permutation_T && perm_
-            )
-            :   n               ( Max( izero, perm_.Size() )      )
-            ,   thread_count    ( Max( ione, perm_.ThreadCount()) )
-            {
-                TOOLS_PTIMER(timer,ClassName()+"( "+ TypeName<ExtLInt> + "*, "+ TypeName<ExtInt> + "*,  Permutation<" + TypeName<Int>+ "> )");
-                
-                perm = Permutation_T( std::move( perm_) );
-                
-                A = BinaryMatrix_T( A_outer, A_inner, n, n, thread_count );
-                
-                A_val = Tensor1<Scal,LInt>( A.NonzeroCount() );
-                
-                A_inner_perm = A.Permute( perm, perm );
-                Init();
-            }
-            
-            // This is the constructor that will most likely to be used in practice.
-            // p is supposed to be a vector of size n_ containing a fill-in reducing permutation of [0,...,n[.
-            template<IntQ ExtLInt, IntQ ExtInt, IntQ ExtInt2>
-            CholeskyDecomposition(
-                cptr<ExtLInt> A_outer,
-                cptr<ExtInt>  A_inner,
-                cptr<ExtInt2> p,
-                Int n_, Int thread_count_
-            )
-            :   CholeskyDecomposition(
-                    A_outer, A_inner, Permutation_T( p, n_, Inverse::False, thread_count_ )
-                )
-            {}
-            
-            // Constructor if the user has applied a fill-in
-            // reducing permutation to the matrix already.
-            template<IntQ ExtLInt, IntQ ExtInt>
-            CholeskyDecomposition(
-                cptr<ExtLInt> A_outer,
-                cptr<ExtInt>  A_inner,
-                Int n_, Int thread_count_
-            )
-            :   n               ( n_                        )
-            ,   thread_count    ( Max( ione, thread_count_) )
-            {
-                TOOLS_PTIMER(timer,ClassName()+"( "+ TypeName<ExtLInt> + "*, "+ TypeName<ExtInt> + "*, " + TypeName<Int>+ ", " + TypeName<Int>+ " )");
-                
-                A = BinaryMatrix_T( A_outer, A_inner, n, n, thread_count );
-                
-                A_val = Tensor1<Scal,LInt>( A.NonzeroCount() );
-
-                perm = Permutation_T( n_, thread_count ); // use identity permutation
-                    
-                A_inner_perm = Tensor1<LInt,LInt>( A.NonzeroCount() );
-
-                A_inner_perm.iota( thread_count );
-
-                Init();
-            }
-
             // Default constructor
             CholeskyDecomposition() = default;
             // Destructor (virtual because of inheritance)
@@ -383,27 +221,27 @@ namespace Tensors
             // Move assignment operator
             CholeskyDecomposition & operator=( CholeskyDecomposition && other ) = default;
 
+#include "CholeskyDecomposition/Constructors.hpp"
             
-        protected:
-            
-            void Init()
-            {
-                TOOLS_PTIMER(timer,ClassName()+"::Init");
-                if( n <= izero )
-                {
-                    eprint(ClassName()+": Size n = "+ToString(n)+" of matrix is <= 0.");
-                }
-                A.RequireDiag();
-                CheckDiagonal();
-                row_mutexes = std::vector<std::mutex> ( static_cast<Size_T>(n) );
-            }
-            
+//        private:
+//            
+//            void Init()
+//            {
+//                TOOLS_PTIMER(timer,MethodName("Init"));
+//                if( n <= izero )
+//                {
+//                    Msgr::eprint("Init", "Size n = ", n, " of matrix is <= 0.");
+//                }
+//                A.RequireDiag();
+//                CheckDiagonal();
+//                row_mutexes = std::vector<std::mutex> ( static_cast<Size_T>(n) );
+//            }
             
         public:
             
             void CheckDiagonal() const
             {
-                TOOLS_PTIMER(timer,ClassName()+"CheckDiagonal()");
+                TOOLS_PTIMER(timer,MethodName("CheckDiagonal"));
                 
                 A.RequireDiag();
                 
@@ -416,13 +254,13 @@ namespace Tensors
                 
                 if( !okay )
                 {
-                    eprint(ClassName()+"::PostOrdering: Diagonal of input matrix is not marked as nonzero.");
+                    Msgr::eprint("CheckDiagonal", "Diagonal of input matrix is not marked as nonzero.");
                     TOOLS_DUMP( A.Diag() );
                     
                 }
             }
             
-        protected:
+        private:
             
             cref<Tensor1<Int,Int>> PostOrdering()
             {
@@ -430,7 +268,7 @@ namespace Tensors
                 
                 if( !EliminationTree().PostOrderedQ() )
                 {
-                    TOOLS_PTIMER(timer,ClassName()+"::PostOrdering");
+                    TOOLS_PTIMER(timer,MethodName("PostOrdering"));
                     
                     perm.Compose( post, Compose::Post );
                     
@@ -447,7 +285,7 @@ namespace Tensors
                         
                         Do<parQ>(
                             [p,q]( const LInt i ) { q[i] = p[q[i]]; },
-                            A_inner_perm.Size(), static_cast<LInt>(thread_count)
+                            A_inner_perm.Size(), static_cast<LInt>(ThreadCount())
                         );
                         
                         swap(A_inner_perm,inner_perm_perm);
@@ -480,20 +318,27 @@ namespace Tensors
     
         public:
             
-            static constexpr std::string MethodName( const std::string & tag )
+            using Msgr = Tools::Messenger<Class_T>;
+
+            static auto MethodName( const std::string & tag )
             {
-                return ClassName() + "::" + tag;
+                return Msgr::MethodName(tag);
             }
             
-            static constexpr std::string ClassName()
+            template<typename A>
+            static consteval auto MethodName( const A & tag )
             {
-                return std::string("Sparse::CholeskyDecomposition")
+                return Msgr::MethodName(tag);
+            }
+            
+            static consteval auto ClassName()
+            {
+                return ct_string("Sparse::CholeskyDecomposition")
                     + "<" + TypeName<Scal>
                     + "," + TypeName<Int>
                     + "," + TypeName<LInt>
                     + ">";
             }
-
             
         }; // class CholeskyDecomposition
         

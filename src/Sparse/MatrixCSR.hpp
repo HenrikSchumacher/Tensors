@@ -18,6 +18,7 @@ namespace Tensors
             
             static constexpr Parallel_T parQ = parQ_;
             
+            using Class_T        = MatrixCSR;
             using BinaryMatrix_T = Sparse::BinaryMatrixCSR<LInt,LInt,parQ>;
             using Assembler_T    = Sparse::BinaryMatrixCSR<LInt,LInt,parQ>;
         
@@ -59,7 +60,7 @@ namespace Tensors
             using Base_T::LowerTriangularJobPtr;
             using Base_T::CreateTransposeCounters;
             using Base_T::WellFormedQ;
-            using Base_T::Dot_;
+            using Base_T::Dot_impl;
             
             template<IntQ I_0, IntQ I_1, IntQ I_3>
             MatrixCSR(
@@ -351,7 +352,7 @@ namespace Tensors
 #ifdef TENSORS_BOUND_CHECKS
                 if( k < LInt(0) || k >= values.Size() )
                 {
-                    eprint(this->ClassName()+"::Value(" + ToString(k) + "): Access out of bounds.");
+                    Msgr::eprint("Value", "Index ", k, " is out of bounds.");
                 }
 #endif
                 return values[k];
@@ -362,7 +363,7 @@ namespace Tensors
 #ifdef TENSORS_BOUND_CHECKS
                 if( k < LInt(0) || k >= values.Size() )
                 {
-                    eprint(this->ClassName()+"::Value(" + ToString(k) + "): Access out of bounds.");
+                    Msgr::eprint("Value", "Index ", k, " is out of bounds.");
                 }
 #endif
                 return values[k];
@@ -513,7 +514,7 @@ namespace Tensors
             template<typename A_T = Scal>
             void WriteDense( mptr<A_T> A, const Int ldA ) const
             {
-                return this->WriteDenseValues( values.data(), A, ldA );
+                return this->WriteDenseWithValues( values.data(), A, ldA );
             }
             
             // Supply an external list of values.
@@ -526,7 +527,7 @@ namespace Tensors
             
             void SortInner() const override
             {
-                TOOLS_PTIMER(timer,ClassName()+"::SortInner");
+                TOOLS_PTIMER(timer,MethodName("SortInner"));
                 
                 this->template SortInner_impl<false>(
                     outer.data(), inner.data(), values.data(), nullptr
@@ -564,19 +565,23 @@ namespace Tensors
             }
             
             template<typename ExtScal>
-            void Reassemble( cptr<ExtScal> unassemble_values )
+            int Reassemble( cptr<ExtScal> unassemble_values )
             {
-                TOOLS_PTIMER(timer,ClassName() + "::Reassemble");
+                TOOLS_PTIMER(timer,MethodName("Reassemble"));
                 
                 if( (assembler.Dimension(0) == LInt(0)) && (assembler.Dimension(1) == LInt(0))
                     )
                 {
-                    eprint(ClassName() + "::Reassemble" + "<" + TypeName<ExtScal> + ">: No assembler avaible. You have to construct the matrix with another constructor that allows to set the option assemblerQ = true.");
+                    Msgr::eprint(ct_string("Reassemble") + "<" + TypeName<ExtScal> + ">", "No assembler avaible. You have to construct the matrix with another constructor that allows to set the option assemblerQ = true.");
+                    
+                    return 1;
                 }
                 
                 assembler.Dot(
                     Scal(1), unassemble_values, Scal(0), values.data()
                 );
+                
+                return 0;
             }
             
         
@@ -594,13 +599,13 @@ namespace Tensors
             {
                 if( p.Dim(0) != m )
                 {
-                    eprint(MethodName("Permute")+": Length of first argument does not coincide with RowCount().");
+                    Msgr::eprint("Permute", "Length of first argument does not coincide with RowCount().");
                     return MatrixCSR();
                 }
                 
                 if( q.Dim(0) != n )
                 {
-                    eprint(MethodName("Permute")+": Length of second argument does not coincide with ColCount().");
+                    Msgr::eprint("Permute", "Length of second argument does not coincide with ColCount().");
                     return MatrixCSR();
                 }
                 
@@ -835,7 +840,7 @@ namespace Tensors
                 
                 if( !this->WellFormedQ() )
                 {
-                    eprint(MethodName("Dot")+": Matrix is not well-formed.");
+                    Msgr::eprint("Dot", "Matrix is not well-formed.");
                     return MatrixCSR ();
                 }
 
@@ -968,7 +973,7 @@ namespace Tensors
                 const Int nrhs = Int(1)
             ) const
             {
-                this->template Dot_<NRHS>( values.data(), alpha, X, ldX, beta, Y, ldY, nrhs );
+                this->template Dot_impl<NRHS>( values.data(), alpha, X, ldX, beta, Y, ldY, nrhs );
             }
             
             // Compute Y = alpha * A * X + beta * Y.
@@ -980,7 +985,7 @@ namespace Tensors
                 const Int nrhs = Int(1)
             ) const
             {
-                this->template Dot_<NRHS>( values.data(), alpha, X, nrhs, beta, Y, nrhs, nrhs );
+                this->template Dot_impl<NRHS>( values.data(), alpha, X, nrhs, beta, Y, nrhs, nrhs );
             }
             
             // Use own nonzero values.
@@ -994,11 +999,11 @@ namespace Tensors
                 {
                     const Int nrhs = 1;
                     
-                    this->template Dot_<1>( values.data(), alpha, X.data(), nrhs, beta, Y.data(), nrhs, nrhs );
+                    this->template Dot_impl<1>( values.data(), alpha, X.data(), nrhs, beta, Y.data(), nrhs, nrhs );
                 }
                 else
                 {
-                    eprint(MethodName("Dot")+": shapes of matrix, input, and output do not match.");
+                    Msgr::eprint("Dot", "Shapes of matrix, input, and output do not match.");
                 }
             }
             
@@ -1013,11 +1018,11 @@ namespace Tensors
                 {
                     const Int nrhs = X.Dim(1);
                     
-                    this->template Dot_<NRHS>( values.data(), alpha, X.data(), nrhs, beta, Y.data(), nrhs, nrhs );
+                    this->template Dot_impl<NRHS>( values.data(), alpha, X.data(), nrhs, beta, Y.data(), nrhs, nrhs );
                 }
                 else
                 {
-                    eprint(MethodName("Dot")+": shapes of matrix, input, and output do not match.");
+                    Msgr::eprint("Dot", "Shapes of matrix, input, and output do not match.");
                 }
             }
             
@@ -1032,7 +1037,7 @@ namespace Tensors
                 const Int nrhs = Int(1)
             ) const
             {
-                this->template Dot_<NRHS>( ext_values, alpha, X, ldX, beta, Y, ldY, nrhs );
+                this->template Dot_impl<NRHS>( ext_values, alpha, X, ldX, beta, Y, ldY, nrhs );
             }
             
             // Use external list of values.
@@ -1044,7 +1049,7 @@ namespace Tensors
                 const Int nrhs = Int(1)
             ) const
             {
-                this->template Dot_<NRHS>( ext_values, alpha, X, nrhs, beta, Y, nrhs, nrhs );
+                this->template Dot_impl<NRHS>( ext_values, alpha, X, nrhs, beta, Y, nrhs, nrhs );
             }
             
             template<typename T_ext, typename a_T, typename X_T, typename b_T, typename Y_T>
@@ -1058,11 +1063,11 @@ namespace Tensors
                 {
                     const Int nrhs = 1;
                     
-                    this->template Dot_<1>( ext_values.data(), alpha, X.data(), nrhs, beta, Y.data(), nrhs, nrhs );
+                    this->template Dot_impl<1>( ext_values.data(), alpha, X.data(), nrhs, beta, Y.data(), nrhs, nrhs );
                 }
                 else
                 {
-                    eprint(MethodName("Dot")+": shapes of matrix, input, and output do not match.");
+                    Msgr::eprint("Dot", "Shapes of matrix, input, and output do not match.");
                 }
             }
             
@@ -1077,11 +1082,11 @@ namespace Tensors
                 {
                     const Int nrhs = X.Dim(1);
                     
-                    this->template Dot_<NRHS>( ext_values.data(), alpha, X.data(), nrhs, beta, Y.data(), nrhs, nrhs );
+                    this->template Dot_impl<NRHS>( ext_values.data(), alpha, X.data(), nrhs, beta, Y.data(), nrhs, nrhs );
                 }
                 else
                 {
-                    eprint(MethodName("Dot")+": shapes of matrix, input, and output do not match.");
+                    Msgr::eprint("Dot", "Shapes of matrix, input, and output do not match.");
                 }
             }
             
@@ -1094,59 +1099,7 @@ namespace Tensors
             {
                 FillUpperTriangleFromLowerTriangle( values.data() );
             }
-            
-            
-        public:
-            
-            
-            void LoadFromFile(
-                const std::filesystem::path & file, const Int thread_count_
-            )
-            {
-                std::string tag = MethodName("LoadFromMatrixMarket");
-                
-                TOOLS_PTIMER(timer,tag);
-                
-                std::ifstream  s ( file );
-        
-                if( !s.good() )
-                {
-                    eprint(tag + ": File " + file.string() + " not found. Aborting.");
-                    return;
-                }
-                
-                Int m;
-                Int n;
-                Int nnz;
-                
-                s >> m;
-                s >> n;
-                s >> nnz;
-                
-                MatrixCSR A( m, n, nnz, thread_count_ );
-                
-                mptr<LInt> rp = A.Outer().data();
-                for( Int i = 0; i < n+1; ++i )
-                {
-                    s >> rp[i];
-                }
-                
-                mptr<Int> ci = A.Inner().data();
-                for( Int i = 0; i < nnz; ++i )
-                {
-                    s >> ci[i];
-                }
-                
-                mptr<Scal> a = A.Values().data();
-                for( Int i = 0; i < nnz; ++i )
-                {
-                    s >> a[i];
-                }
-                
-                swap( A, *this);
-            }
-            
-            
+     
             bool SymmetricQ() const
             {
                 // This routine is not optimized.
@@ -1199,40 +1152,48 @@ namespace Tensors
             
             std::string Stats() const
             {
-                return std::string()
-                + "\n==== "+ClassName()+" Stats ====" + "\n\n"
-                + " RowCount()      = " + ToString(RowCount()) + "\n"
-                + " ColCount()      = " + ToString(ColCount()) + "\n"
-                + " NonzeroCount()  = " + ToString(NonzeroCount()) + "\n"
-                + " ThreadCount()   = " + ToString(ThreadCount()) + "\n"
-                + " Outer().Size()  = " + ToString(Outer().Size()) + "\n"
-                + " Inner().Size()  = " + ToString(Inner().Size()) + "\n"
-                + " Value().Size()  = " + ToString(Value().Size()) + "\n"
-                + "\n==== "+ClassName()+" Stats ====\n\n";
+                return OutString::FromMisc(
+                      "\n==== ", ClassName(), " Stats ====", "\n\n"
+                    , " RowCount()      = ", RowCount(), "\n"
+                    , " ColCount()      = ", ColCount(), "\n"
+                    , " NonzeroCount()  = ", NonzeroCount(), "\n"
+                    , " ThreadCount()   = ", ThreadCount(), "\n"
+                    , " Outer().Size()  = ", Outer().Size(), "\n"
+                    , " Inner().Size()  = ", Inner().Size(), "\n"
+                    , " Value().Size()  = ", Value().Size(), "\n"
+                    , "\n==== ", ClassName(), " Stats ====\n\n"
+                );
             }
 
 
 #include "MatrixCSR/SortInner.hpp"
 #include "MatrixCSR/FromTriples.hpp"
+#include "MatrixCSR/ToFile.hpp"
+#include "MatrixCSR/FromFile.hpp"
 #include "MatrixCSR/MatrixMarket.hpp"
             
         public:
             
-            static constexpr std::string MethodName( const std::string & tag )
+        public:
+            
+            using Msgr = Tools::Messenger<Class_T>;
+
+            template<typename A>
+            static consteval auto MethodName( const A & tag )
             {
-                return ClassName() + "::" + tag;
+                return Msgr::MethodName(tag);
             }
             
-            static constexpr std::string ClassName()
+            static consteval auto ClassName()
             {
-                return std::string("Sparse::MatrixCSR")
+                return ct_string("Sparse::MatrixCSR")
                     + "<" + TypeName<Scal>
                     + "," + TypeName<Int>
                     + "," + TypeName<LInt>
-                    + "," + ToString(parQ)
+                    + "," + to_ct_string(parQ)
                     + ">";
             }
-            
+
         }; // MatrixCSR
     
         

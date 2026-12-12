@@ -25,9 +25,9 @@ public:
         const Int nrhs_ = ( (NRHS > VarSize) ? NRHS : ione )
     )
     {
-        const std::string tag = ClassName()+"::Solve"
-            + "<" + ToString(VarSize)
-            + "," + ToString(parQ)
+        const std::string tag = std::string(MethodName("Solve"))
+            + "<" + to_ct_string(VarSize)
+            + "," + to_ct_string(parQ)
             + "," + ToString(op)
             + "," + TypeName<a_T>
             + "," + TypeName<B_T>
@@ -46,7 +46,7 @@ public:
         {
             if( nrhs_ != NRHS )
             {
-                eprint( tag + ": (NRHS > VarSize) && (nrhs_ != NRHS). Aborting.");
+                Msgr::eprint(tag, "(NRHS > VarSize) && (nrhs_ != NRHS). Aborting.");
                 return;
             }
         }
@@ -55,7 +55,7 @@ public:
         
         if( nrhs == ione )
         {
-            if( thread_count > Int(1) )
+            if( ThreadCount() > Int(1) )
             {
                 SN_Solve<false,parQ,op>();
             }
@@ -66,7 +66,7 @@ public:
         }
         else
         {
-            if( thread_count > Int(1) )
+            if( ThreadCount() > Int(1) )
             {
                 SN_Solve<true,parQ,op>();
             }
@@ -111,19 +111,19 @@ public:
         
         if ( B.Dim(0) < RowCount() )
         {
-            eprint( ClassName()+"::Solve: B.Dim(0) < RowCount(). Aborting");
+            Msgr::eprint("Solve", "B.Dim(0) < RowCount(). Aborting");
             return;
         }
         
         if ( X_out.Dim(0) < RowCount() )
         {
-            eprint( ClassName()+"::Solve: X.Dim(0) < RowCount(). Aborting");
+            Msgr::eprint("Solve", "X.Dim(0) < RowCount(). Aborting");
             return;
         }
         
         if ( B.Dim(1) != X_out.Dim(1) )
         {
-            eprint( ClassName()+"::Solve: B.Dim(1) != B.Dim(1).");
+            Msgr::eprint("Solve", "B.Dim(1) != B.Dim(1).");
             return;
         }
         
@@ -151,13 +151,13 @@ public:
         
         if ( B.Dim(0) < RowCount() )
         {
-            eprint( ClassName()+"::Solve: B.Dim(0) < RowCount(). Aborting");
+            Msgr::eprint("Solve", "Solve: B.Dim(0) < RowCount(). Aborting");
             return;
         }
         
         if ( X_out.Dim(0) < RowCount() )
         {
-            eprint( ClassName()+"::Solve: X.Dim(0) < RowCount(). Aborting");
+            Msgr::eprint("Solve", "Solve: X.Dim(0) < RowCount(). Aborting");
             return;
         }
         
@@ -185,9 +185,9 @@ public:
         const Int nrhs_ = ( (NRHS > VarSize) ? NRHS : ione )
     )
     {
-        const constexpr std::string tag = ClassName()+"::UpperSolve"
-            + "<" + ToString(VarSize)
-            + "," + ToString(parQ)
+        const constexpr std::string tag = std::string(MethodName("UpperSolve"))
+            + "<" + to_ct_string(VarSize)
+            + "," + to_ct_string(parQ)
             + "," + ToString(op)
             + "," + TypeName<a_T>
             + "," + TypeName<B_T>
@@ -206,7 +206,7 @@ public:
         {
             if( nrhs_ != NRHS )
             {
-                eprint( tag + ": (NRHS > VarSize) && (nrhs_ != NRHS). Aborting.");
+                Msgr::eprint(tag, "(NRHS > VarSize) && (nrhs_ != NRHS). Aborting.");
                 return;
             }
         }
@@ -215,7 +215,7 @@ public:
         
         if( nrhs == ione )
         {
-            if( thread_count > Int(1) )
+            if( ThreadCount() > Int(1) )
             {
                 SN_UpperSolve<false,parQ>();
             }
@@ -226,7 +226,7 @@ public:
         }
         else
         {
-            if( thread_count > Int(1) )
+            if( ThreadCount() > Int(1) )
             {
                 SN_UpperSolve<true,parQ>();
             }
@@ -254,9 +254,9 @@ public:
         const Int nrhs_ = ((NRHS > VarSize) ? NRHS : ione )
     )
     {
-        const std::string tag = ClassName()+"::LowerSolve"
-            + "<" + ToString(VarSize)
-            + "," + ToString(parQ)
+        const std::string tag = ct_string("LowerSolve")
+            + "<" + to_ct_string(VarSize)
+            + "," + to_ct_string(parQ)
             + "," + ToString(op)
             + "," + TypeName<a_T>
             + "," + TypeName<B_T>
@@ -268,7 +268,7 @@ public:
             Scalar::RealQ<Scal> || op != Op::Trans,
             "LowerSolve with Op::Trans not implemented for scalar of complex type."
         );
-        TOOLS_PTIMER(timer,tag);
+        TOOLS_PTIMER(timer,MethodName(tag));
         
         // No problem if X_out and B overlap, since we load B into X anyways.
         
@@ -276,7 +276,7 @@ public:
         {
             if( nrhs_ != NRHS )
             {
-                eprint( tag + ": (NRHS > VarSize) && (nrhs_ != NRHS). Aborting.");
+                Msgr::eprint(tag, "(NRHS > VarSize) && (nrhs_ != NRHS). Aborting.");
                 return;
             }
         }
@@ -285,7 +285,7 @@ public:
         
         if( nrhs == ione )
         {
-            if( thread_count > Int(1) )
+            if( ThreadCount() > Int(1) )
             {
                 SN_UpperSolve<false,parQ>();
             }
@@ -296,7 +296,7 @@ public:
         }
         else
         {
-            if( thread_count > Int(1) )
+            if( ThreadCount() > Int(1) )
             {
                 SN_UpperSolve<true,parQ>();
             }
@@ -321,8 +321,8 @@ protected:
     template<bool mult_rhsQ, Parallel_T parQ = Sequential, Op op = Op::Id>
     void SN_Solve()
     {
-        static_assert( op == Op::Id, "This feature is currently under developmen" );
-        
+        static_assert( op == Op::Id, "This feature is currently under development." );
+
         // TODO: The only other meaningful (and doable) value for op would be Op::Trans and that only if we use complex numbers. Altogether, this feature seems to be a bit pointless.
         
         if constexpr ( op == Op::Id )
@@ -346,23 +346,23 @@ protected:
         
         using Solver_T = UpperSolver<mult_rhsQ,Scal,Int,LInt>;
         
-        const std::string tag = ClassName()+"::SN_UpperSolve<" + ToString(mult_rhsQ) + "," + ToString(parQ) + "> ( " + ToString(nrhs)+ " )";
+        const std::string tag = ct_string("SN_UpperSolve") +"<" + to_ct_string(mult_rhsQ) + "," + to_ct_string(parQ) + "> ( " + ToString(nrhs)+ " )";
         
-        TOOLS_PTIMER(timer,tag);
+        TOOLS_PTIMER(timer,MethodName(tag));
         
         if( !NumericallyFactorizedQ() )
         {
-            eprint(tag + ": Nonzero values of matrix have not been passed, yet. Aborting.");
+            Msgr::eprint(tag, "Nonzero values of matrix have not been passed, yet. Aborting.");
             return;
         }
         
         if( !NumericallyGoodQ() )
         {
-            eprint(tag + ": Aborting because numerical factorization was not successful.");
+            Msgr::eprint(tag, "Aborting because numerical factorization was not successful.");
             return;
         }
         
-        const Size_T use_threads = ( parQ == Parallel) ? static_cast<Size_T>(thread_count) : Size_T(1);
+        const Size_T use_threads = ( parQ == Parallel) ? static_cast<Size_T>(ThreadCount()) : Size_T(1);
         
         std::vector<std::unique_ptr<Solver_T>> F_list ( use_threads );
         
@@ -387,23 +387,23 @@ protected:
         // Use locks if run in parallel.
         using Solver_T = LowerSolver<mult_rhsQ,( parQ == Parallel ? true : false),Scal,Int,LInt>;
         
-        const std::string tag = ClassName()+"::SN_LowerSolve<" + ToString(mult_rhsQ) + "," + ToString(parQ) + "> ( " + ToString(nrhs)+ " )";
+        const std::string tag = ct_string("SN_LowerSolve") +"<" + to_ct_string(mult_rhsQ) + "," + to_ct_string(parQ) + "> ( " + ToString(nrhs)+ " )";
         
         TOOLS_PTIMER(timer,tag);
         
         if( !NumericallyFactorizedQ() )
         {
-            eprint(tag+": Nonzero values of matrix have not been passed, yet. Aborting.");
+            Msgr::eprint(tag, "Nonzero values of matrix have not been passed, yet. Aborting.");
             return;
         }
         
         if( !NumericallyGoodQ() )
         {
-            eprint(tag + ": Aborting because numerical factorization was not successful.");
+            Msgr::eprint(tag, "Aborting because numerical factorization was not successful.");
             return;
         }
         
-        const Size_T use_threads = (parQ == Parallel) ? static_cast<Size_T>(thread_count) : Size_T(1);
+        const Size_T use_threads = (parQ == Parallel) ? static_cast<Size_T>(ThreadCount()) : Size_T(1);
         
         std::vector<std::unique_ptr<Solver_T>> F_list ( use_threads );
         

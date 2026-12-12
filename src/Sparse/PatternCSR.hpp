@@ -25,6 +25,8 @@ namespace Tensors
             using Int  = Int_;
             using LInt = LInt_;
             
+            using Class_T = PatternCSR;
+            
             static constexpr Parallel_T parQ = parQ_;
             
         protected:
@@ -142,6 +144,18 @@ namespace Tensors
             ,   n            { int_cast<Int>(n_)                            }
             ,   thread_count { TruncateThreadCount<Int,parQ>(thread_count_) }
             {}
+            
+            template<IntQ I_0, IntQ I_1, IntQ I_3>
+            PatternCSR(
+                RaggedList<Int, LInt> && list_,
+                const I_0 m_,
+                const I_1 n_,
+                const I_3 thread_count_
+            )
+            {
+                auto [outer_,inner_] = list_.Disband();
+                *this = PatternCSR(std::move(inner_), std::move(outer_), m_, n_, thread_count_);
+            }
             
             // Default constructor
             PatternCSR() = default;
@@ -543,7 +557,7 @@ namespace Tensors
 #ifndef TENSORS_BOUND_CHECKS
                 if( i < Int(0) || i >= outer.Size() )
                 {
-                    eprint(this->ClassName()+"::Outer(" + ToString(i) + "): Access out of bounds.");
+                    Msgr::eprint("Outer","(", i, "): Access out of bounds.");
                 }
 #endif
                 return outer[i];
@@ -554,7 +568,7 @@ namespace Tensors
 #ifdef TENSORS_BOUND_CHECKS
                 if( i < Int(0) || i >= outer.Size() )
                 {
-                    eprint(this->ClassName()+"::Outer(" + ToString(i) + "): Access out of bounds.");
+                    Msgr::eprint("Outer", "(" i, "): Access out of bounds.");
                 }
 #endif
                 return outer[i];
@@ -576,7 +590,7 @@ namespace Tensors
 #ifdef TENSORS_BOUND_CHECKS
                 if( k < LInt(0) || k >= inner.Size() )
                 {
-                    eprint(this->ClassName()+"::Inner(" + ToString(k) + "): Access out of bounds.");
+                    Msgr::eprint("Inner", "(", k, "): Access out of bounds.");
                 }
 #endif
                 return inner[k];
@@ -587,7 +601,7 @@ namespace Tensors
 #ifdef TENSORS_BOUND_CHECKS
                 if( k < LInt(0) || k >= inner.Size() )
                 {
-                    eprint(this->ClassName()+"::Inner(" + ToString(k) + "): Access out of bounds.");
+                    Msgr::eprint("Inner", "(", k, "): Access out of bounds.");
                 }
 #endif
                 return inner[k];
@@ -606,7 +620,7 @@ namespace Tensors
 #ifdef TENSORS_BOUND_CHECKS
                 if( i < Int(0) || i >= diag_ptr.Size() )
                 {
-                    eprint(this->ClassName()+"::Diag(" + ToString(i) + "): Access out of bounds.");
+                    Msgr::eprint("Diag", "(", i, "): Access out of bounds.");
                 }
 #endif
                 return diag_ptr[i];
@@ -842,7 +856,7 @@ namespace Tensors
             
             // Assume all nonzeros are equal to 1.
             template<Int NRHS = VarSize, typename alpha_T, typename X_T, typename beta_T, typename Y_T>
-            void Dot_(
+            void Dot_impl(
                 const alpha_T alpha, cptr<X_T> X, const Int ldX,
                 const beta_T  beta,  mptr<Y_T> Y, const Int ldY,
                 const Int nrhs = Int(1)
@@ -850,7 +864,7 @@ namespace Tensors
             {
                 if( !WellFormedQ() )
                 {
-                    wprint(ClassName()+"::Dot_: Not WellFormedQ(). Doing nothing.");
+                    Msgr::wprint("Dot_impl", "Not WellFormedQ(). Doing nothing.");
                 }
                                 
                 SparseBLAS<Scalar::Real<X_T>,Int,LInt> sblas;
@@ -866,7 +880,7 @@ namespace Tensors
             
             // Supply an external list of values.
             template<Int NRHS = VarSize, typename a_T, typename alpha_T, typename X_T, typename beta_T, typename Y_T>
-            void Dot_(
+            void Dot_impl(
                       cptr<a_T> values,
                       const alpha_T alpha, cptr<X_T> X, const Int ldX,
                       const beta_T  beta,  mptr<Y_T> Y, const Int ldY,
@@ -875,7 +889,7 @@ namespace Tensors
             {
                 if( !WellFormedQ() )
                 {
-                    wprint(ClassName()+"::Dot_: Not WellFormedQ(). Doing nothing.");
+                    Msgr::wprint("Dot_impl", "Not WellFormedQ(). Doing nothing.");
                 }
                 
                 SparseBLAS<a_T,Int,LInt> sblas;
@@ -1334,18 +1348,21 @@ namespace Tensors
             
         public:
             
-            static constexpr std::string MethodName( const std::string & tag )
+            using Msgr = Tools::Messenger<Class_T>;
+
+            template<typename A>
+            static consteval auto MethodName( const A & tag )
             {
-                return ClassName() + "::" + tag;
+                return Msgr::MethodName(tag);
             }
             
-            static constexpr std::string ClassName()
+            static consteval auto ClassName()
             {
-                return std::string("PatternCSR")
-                + "<" + TypeName<Int>
-                + "," + TypeName<LInt>
-                + "," + ( parQ == Parallel ? "Parallel" : "Sequential")
-                + ">";
+                return ct_string("Sparse::PatternCSR")
+                    + "<" + TypeName<Int>
+                    + "," + TypeName<LInt>
+                    + "," + to_ct_string(parQ)
+                    + ">";
             }
             
         }; // PatternCSR

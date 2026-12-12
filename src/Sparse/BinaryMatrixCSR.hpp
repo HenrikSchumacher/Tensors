@@ -17,6 +17,8 @@ namespace Tensors
             
             using Int  = Int_;
             using LInt = LInt_;
+         
+            using Class_T = BinaryMatrixCSR;
             
             static constexpr Parallel_T parQ = parQ_;
             
@@ -30,7 +32,7 @@ namespace Tensors
             using Base_T::job_ptr;
             using Base_T::upper_triangular_job_ptr;
             using Base_T::lower_triangular_job_ptr;
-            using Base_T::Dot_;
+            using Base_T::Dot_impl;
             
         public:
             
@@ -317,12 +319,12 @@ namespace Tensors
                 
                 if( (parQ == Parallel) && (p_parQ != Parallel) )
                 {
-                    wprint(MethodName("Permute") + ": Matrix is in parallel mode but permutation p is not.");
+                    Msgr::wprint("Permute", "Matrix is in parallel mode but permutation p is not.");
                 }
                 
                 if( (parQ == Parallel) && (q_parQ != Parallel) )
                 {
-                    wprint(MethodName("Permute") + ": Matrix is in parallel mode but permutation q is not.");
+                    Msgr::wprint("Permute", "Matrix is in parallel mode but permutation q is not.");
                 }
                 
                 this->proven_inner_sortedQ = true;
@@ -331,7 +333,7 @@ namespace Tensors
                 this->upper_triangular_job_ptr_initialized = false;
                 this->lower_triangular_job_ptr_initialized = false;
                 
-                Tensor1<LInt,LInt> perm = PermutePatternCSR( outer, inner, p, q, inner.Size(), true );
+                Tensor1<LInt,LInt> perm = PermutePatternCSR(outer, inner, p, q, inner.Size(), true);
                 
                 return perm;
             }
@@ -373,7 +375,7 @@ namespace Tensors
                 const Int nrhs = 1
             ) const
             {
-                this->template Dot_<NRHS>( alpha, X, ldX, beta, Y, ldY, nrhs );
+                this->template Dot_impl<NRHS>( alpha, X, ldX, beta, Y, ldY, nrhs );
             }
             
             // Assume all nonzeros are equal to 1.
@@ -384,7 +386,7 @@ namespace Tensors
                 const Int nrhs = 1
             ) const
             {
-                this->template Dot_<NRHS>( alpha, X, nrhs, beta, Y, nrhs, nrhs );
+                this->template Dot_impl<NRHS>( alpha, X, nrhs, beta, Y, nrhs, nrhs );
             }
             
             template<typename a_T, typename b_T, typename X_T, typename Y_T>
@@ -395,10 +397,10 @@ namespace Tensors
             {
                 if( X.Dim(0) != n || Y.Dim(0) != m )
                 {
-                    eprint(MethodName("Dot")+": shapes of matrix, input, and output do not match.");
+                    Msgr::eprint("Dot", "Shapes of matrix, input, and output do not match.");
                 }
                 
-                this->template Dot_<1>(
+                this->template Dot_impl<1>(
                     alpha, X.data(), Int(1),
                     beta,  Y.data(), Int(1),
                     Int(1)
@@ -413,12 +415,12 @@ namespace Tensors
             {
                 if( (X.Dim(0) != n) || (Y.Dim(0) != m) || (X.Dim(1) != Y.Dim(1)) )
                 {
-                    eprint(MethodName("Dot")+": shapes of matrix, input, and output do not match.");
+                    Msgr::eprint("Dot", "Shapes of matrix, input, and output do not match.");
                 }
                 
                 const Int nrhs = X.Dim(1);
                 
-                this->template Dot_<NRHS>( alpha, X.data(), nrhs, beta, Y.data(), nrhs, nrhs );
+                this->template Dot_impl<NRHS>( alpha, X.data(), nrhs, beta, Y.data(), nrhs, nrhs );
             }
             
             
@@ -432,7 +434,7 @@ namespace Tensors
                 const Int nrhs = 1
             ) const
             {
-                this->template Dot_<NRHS>( ext_values, alpha, X, ldX, beta, Y, ldY, nrhs );
+                this->template Dot_impl<NRHS>( ext_values, alpha, X, ldX, beta, Y, ldY, nrhs );
             }
             
             template<typename T_ext, typename a_T, typename b_T, typename X_T, typename Y_T>
@@ -444,10 +446,10 @@ namespace Tensors
             {
                 if( (X.Dim(0) != n) || (Y.Dim(0) != m) )
                 {
-                    eprint(MethodName("Dot")+": shapes of matrix, input, and output do not match.");
+                    Msgr::eprint("Dot", "Shapes of matrix, input, and output do not match.");
                 }
                 
-                this->template Dot_<1>( ext_values.data(),
+                this->template Dot_impl<1>( ext_values.data(),
                     alpha, X.data(), Int(1),
                     beta,  Y.data(), Int(1),
                     Int(1)
@@ -463,11 +465,11 @@ namespace Tensors
             {
                 if( (X.Dim(0) != n) || (Y.Dim(0) != m) || (X.Dim(1) != Y.Dim(1)) )
                 {
-                    eprint(MethodName("Dot")+": shapes of matrix, input, and output do not match.");
+                    Msgr::eprint("Dot", "Shapes of matrix, input, and output do not match.");
                 }
                 
                 const Int nrhs = X.Dim(1);
-                this->template Dot_<NRHS>( ext_values.data(), alpha, X.data(), nrhs, beta, Y.data(), nrhs, nrhs );
+                this->template Dot_impl<NRHS>( ext_values.data(), alpha, X.data(), nrhs, beta, Y.data(), nrhs, nrhs );
             }
             
         public:
@@ -486,18 +488,21 @@ namespace Tensors
             
         public:
             
-            static constexpr std::string MethodName( const std::string & tag )
+            using Msgr = Tools::Messenger<Class_T>;
+
+            template<typename A>
+            static consteval auto MethodName( const A & tag )
             {
-                return ClassName() + "::" + tag;
+                return Msgr::MethodName(tag);
             }
             
-            static constexpr std::string ClassName()
+            static consteval auto ClassName()
             {
-                return std::string("Sparse::BinaryMatrixCSR")
-                + "<" + TypeName<Int>
-                + "," + TypeName<LInt>
-                + "," + ToString(parQ)
-                + ">";
+                return ct_string("Sparse::BinaryMatrixCSR")
+                    + "<" + TypeName<Int>
+                    + "," + TypeName<LInt>
+                    + "," + to_ct_string(parQ)
+                    + ">";
             }
             
         }; // BinaryMatrixCSR

@@ -22,9 +22,11 @@ namespace Tensors
         
         using Int = Int_;
         
+        using Class_T = Permutation;
+        
         static constexpr Parallel_T parQ = parQ_;
         
-    protected:
+    private:
         
         Int n;
         
@@ -35,10 +37,10 @@ namespace Tensors
         
         Int thread_count = 1;
         
-        mutable bool is_trivial     = true;
-        mutable bool p_computed     = true;
-        mutable bool p_inv_computed = true;
-        mutable bool is_valid       = false;
+        mutable bool trivialQ      = true;
+        mutable bool computedQ     = true;
+        mutable bool inv_computedQ = true;
+        mutable bool validQ        = false;
         
         static constexpr Int zero = Scalar::Zero<Int>;
         static constexpr Int one  = Scalar::One<Int>;
@@ -51,10 +53,10 @@ namespace Tensors
         ,   p_inv          { iota<Int,Int>(n)                             }
         ,   scratch        { n                                            }
         ,   thread_count   { TruncateThreadCount<Int,parQ>(thread_count_) }
-        ,   is_trivial     { true                                         }
-        ,   p_computed     { true                                         }
-        ,   p_inv_computed { true                                         }
-        ,   is_valid       { n > Int(0)                                   }
+        ,   trivialQ       { true                                         }
+        ,   computedQ      { true                                         }
+        ,   inv_computedQ  { true                                         }
+        ,   validQ         { n > Int(0)                                   }
         {}
         
         
@@ -62,36 +64,36 @@ namespace Tensors
         :   n              { p_.Size()                                    }
         ,   scratch        { n                                            }
         ,   thread_count   { TruncateThreadCount<Int,parQ>(thread_count_) }
-        ,   is_trivial     { false                                        }
-        ,   p_computed     { false                                        }
-        ,   p_inv_computed { false                                        }
+        ,   trivialQ       { false                                        }
+        ,   computedQ      { false                                        }
+        ,   inv_computedQ  { false                                        }
         {
             if( inverseQ == Inverse::True )
             {
                 if( !PermutationQ(p_.data()) )
                 {
-                    eprint(ClassName()+"(): Input is not a permutation.");
-                    is_valid = false;
+                    Msgr::eprint("Permutation", "Input is not a permutation.");
+                    validQ = false;
                     return;
                 }
                 p_inv = std::move(p_);
-                p_inv_computed = true;
+                inv_computedQ = true;
                 
                 RequirePermutation();
-                is_valid = true;
+                validQ = true;
             }
             else
             {
                 if( !PermutationQ(p_.data()) )
                 {
-                    eprint(ClassName()+"(): Input is not a permutation.");
-                    is_valid = false;
+                    Msgr::eprint("Permutation", "Input is not a permutation.");
+                    validQ = false;
                     return;
                 }
                 p = std::move(p_);
-                p_computed = true;
+                computedQ = true;
                 RequireInversePermutation();
-                is_valid = true;
+                validQ = true;
             }
         }
         
@@ -105,11 +107,11 @@ namespace Tensors
         {
             if( !PermutationQ(p_) )
             {
-                eprint(ClassName()+"(): Input is not a permutation.");
-                is_valid = false;
+                Msgr::eprint("Permutation", "Input is not a permutation.");
+                validQ = false;
                 return;
             }
-            is_valid = true;
+            validQ = true;
             
             if( inverseQ == Inverse::True )
             {
@@ -128,10 +130,10 @@ namespace Tensors
         ,   p_inv          { n      }
         ,   scratch        { n      }
         ,   thread_count   { Int(1) }
-        ,   is_trivial     { true   }
-        ,   p_computed     { true   }
-        ,   p_inv_computed { true   }
-        ,   is_valid       { true   }    // Yeah, we say that an empty permutation is valid! ^^
+        ,   trivialQ       { true   }
+        ,   computedQ      { true   }
+        ,   inv_computedQ  { true   }
+        ,   validQ         { true   }    // Yeah, we say that an empty permutation is valid! ^^
         {}
         
         // Destructor
@@ -147,23 +149,29 @@ namespace Tensors
         
     public:
 
+        bool ValidQ() const
+        {
+            return validQ;
+        }
+        
+        [[deprecated("Use ValidQ.")]]
         bool IsValid() const
         {
-            return is_valid;
+            return validQ;
         }
         
         bool TrivialQ() const
         {
-            return is_trivial;
+            return trivialQ;
         }
 
         void SetTrivial()
         {
             p.iota();
             p_inv.iota();
-            is_trivial     = true;
-            p_computed     = true;
-            p_inv_computed = true;
+            trivialQ      = true;
+            computedQ     = true;
+            inv_computedQ = true;
         }
         
         Int Size() const
@@ -186,7 +194,7 @@ namespace Tensors
         {
             // TODO: check p_ for triviality during copy.
             
-            is_trivial = DoReduce<parQ>(
+            trivialQ = DoReduce<parQ>(
                 [p_,this]( const Int i ) -> bool
                 {
                     const Int p_i = int_cast<Int>(p_[i]);
@@ -200,8 +208,8 @@ namespace Tensors
                 n, thread_count
             );
             
-            p_computed     = true;
-            p_inv_computed = true;
+            computedQ     = true;
+            inv_computedQ = true;
         }
 
         
@@ -237,8 +245,8 @@ namespace Tensors
                 eprint(MethodName("SetInversePermutation") + ": Something went wrong here.");
             }
             
-            p_computed     = true;
-            p_inv_computed = true;
+            computedQ     = true;
+            inv_computedQ = true;
         }
         
 
@@ -255,13 +263,13 @@ namespace Tensors
             {
                 using std::swap; 
                 swap( p, p_inv );
-                swap( p_computed, p_inv_computed );
+                swap( computedQ, inv_computedQ );
             }
         }
         
         void RequirePermutation()
         {
-            if( !p_computed )
+            if( !computedQ )
             {
                 if ( p.Size() != n )
                 {
@@ -277,7 +285,7 @@ namespace Tensors
         
         void RequireInversePermutation()
         {
-            if( !p_inv_computed  )
+            if( !inv_computedQ  )
             {
                 if ( p_inv.Size() != n )
                 {
@@ -293,11 +301,11 @@ namespace Tensors
         
         void Compose( const Permutation & q, const Compose prepost )
         {
-            TOOLS_PTIMER(timer,ClassName()+"::Compose");
+            TOOLS_PTIMER(timer,MethodName("Compose"));
             
-            if( is_trivial )
+            if( trivialQ )
             {
-                if( q.is_trivial )
+                if( q.trivialQ )
                 {
                     // Do nothing.
                 }
@@ -306,14 +314,14 @@ namespace Tensors
                     p.Read( q.GetPermutation().data() );
                     p_inv.Read( q.GetInversePermutation().data() );
 
-                    is_trivial     = q.TrivialQ();
-                    p_computed     = true;
-                    p_inv_computed = true;
+                    trivialQ      = q.TrivialQ();
+                    computedQ     = true;
+                    inv_computedQ = true;
                 }
             }
             else
             {
-                if( q.is_trivial )
+                if( q.trivialQ )
                 {
                     // Do nothing.
                 }
@@ -321,8 +329,8 @@ namespace Tensors
                 {
                     //Careful! This invalidates pointers!
                     
-                    p_computed     = true;
-                    p_inv_computed = true;
+                    computedQ     = true;
+                    inv_computedQ = true;
                     
 //                    cptr<Int> q_    = q.GetPermutation().data();
 //                    cptr<Int> q_inv = q.GetInversePermutation().data();
@@ -353,7 +361,7 @@ namespace Tensors
                         b_inv =   GetInversePermutation().data();
                     }
                     
-                    is_trivial = DoReduce<parQ>(
+                    trivialQ = DoReduce<parQ>(
                         [a,b,this]( const Int i ) -> bool
                         {
                             scratch[i] = a[b[i]];
@@ -399,9 +407,9 @@ namespace Tensors
             
             using F_T = Scalar::Flag;
             
-            std::string tag = ClassName()+"::PermuteCombine"
+            std::string tag = MethodName("PermuteCombine")
                 + "," + ToString(COLS)
-                + "," + ToString(parQ)
+                + "," + to_ct_string(parQ)
                 + "," + ToString(opx)
                 + "," + ToString(opy)
                 + "," + TypeName<a_T>
@@ -415,7 +423,7 @@ namespace Tensors
             
             if( cols == Int(0) )
             {
-                wprint( tag + ": cols == 0. Doing nothing." );
+                Msgr::wprint(tag, "cols == 0. Doing nothing." );
             }
 
             // TODO: Special case ldX = 1 and ldY = 1
@@ -428,7 +436,7 @@ namespace Tensors
 
             auto do_job = [=,this]<F_T a_flag,F_T b_flag >()
             {
-                if( !this->is_trivial )
+                if( !this->trivialQ )
                 {
                     Do<parQ>(
                         [=]( const Int i )
@@ -566,7 +574,7 @@ namespace Tensors
             
             TOOLS_PTIMER(timer,ClassName()+"::Permute<" + TypeName<X_T> + "," + TypeName<Y_T> + ">(" + (inverseQ == Inverse::True ? "inv," : "id," ) + ToString(cols) + ")");
             
-            if( !is_trivial )
+            if( !trivialQ )
             {
                 Invert( inverseQ );
                 
@@ -687,13 +695,13 @@ namespace Tensors
         // Somewhat dangerous. Use this only if you know what you are doing!
         void SwapScratch( Inverse inverseQ )
         {
-            is_trivial = true;
+            trivialQ = true;
             
             if( inverseQ == Inverse::False )
             {
                 swap( p, scratch );
                 
-                is_trivial = DoReduce<parQ>(
+                trivialQ = DoReduce<parQ>(
                     [this]( const Int i ) -> bool
                     {
                         const Int p_i = p[i];
@@ -710,7 +718,7 @@ namespace Tensors
             {
                 swap( p_inv, scratch );
                 
-                is_trivial = DoReduce<parQ>(
+                trivialQ = DoReduce<parQ>(
                     [=,this]( const Int i ) -> bool
                     {
                         const Int p_inv_i = p_inv[i];
@@ -724,8 +732,8 @@ namespace Tensors
                 );
             }
 
-            p_computed     = true;
-            p_inv_computed = true;
+            computedQ     = true;
+            inv_computedQ = true;
         }
         
         
@@ -810,15 +818,18 @@ namespace Tensors
         }
                        
     public:
+        
+        using Msgr = Tools::Messenger<Class_T>;
 
-        static constexpr std::string MethodName( const std::string & tag )
+        template<typename A>
+        static consteval auto MethodName( const A & tag )
         {
-            return ClassName() + "::" + tag;
+            return Msgr::MethodName(tag);
         }
         
-        static constexpr std::string ClassName()
+        static consteval auto ClassName()
         {
-            return std::string("Permutation")+"<"+TypeName<Int>+">";
+            return ct_string("Permutation") + "<" + TypeName<Int> + ">";
         }
 
     }; // class Permutation

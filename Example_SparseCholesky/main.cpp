@@ -17,10 +17,12 @@
 #endif
 
 #include "Tensors.hpp"
-#include "Sparse.hpp"
 
+// These have to be loaded first so that the routines in Sparse.hpp can see that they are there.
 #include "../src/Sparse/ApproximateMinimumDegree.hpp"
 #include "../src/Sparse/Metis.hpp"
+
+#include "Sparse.hpp"
 
 using namespace Tools;
 using namespace Tensors;
@@ -38,7 +40,7 @@ constexpr Parallel_T parQ = Parallel;
 
 int main()
 {
-    constexpr Int thread_count = 8;
+    constexpr Int thread_count = 10;
     
     Profiler::Clear();
     
@@ -49,6 +51,7 @@ int main()
     print("");
     
     Int grid_size = 1024 * 2;
+    Real mass = 1;
     constexpr Int NRHS = 8;
     const     Int nrhs = NRHS;
     
@@ -61,7 +64,7 @@ int main()
     TOOLS_DUMP(use_metisQ);
     
     tic("Assemble matrix");
-    Sparse::MatrixCSR<Scal,Int,LInt,parQ> A = Sparse::GridLaplacian<Scal,Int,LInt>(grid_size,Real(1),thread_count);
+    Sparse::MatrixCSR<Scal,Int,LInt,parQ> A = Sparse::GridLaplacian<Scal,Int,LInt>(grid_size,mass,thread_count);
     toc("Assemble matrix");
     
     TOOLS_DUMP(A.ProvenInnerSortedQ());
@@ -118,24 +121,30 @@ int main()
             toc("AMD");
         }
         
+        print("");
+        
         using Cholesky_T = Sparse::CholeskyDecomposition<Scal,Int,LInt,parQ>;
         
+        Cholesky_T::Settings_T args {
+            .thread_count         = thread_count,
+//            .permutation_method   = use_metisQ
+//                                    ? Cholesky_T::PermutationMethod_T::Metis
+//                                    : Cholesky_T::PermutationMethod_T::AMD,
+            .supernode_strategy   = Cholesky_T::SupernodeStrategy_T::Fundamental,
+            .factorization_method = Cholesky_T::FactorizationMethod_T::Multifrontal,
+            .delay_symbolicQ      = false,
+            .delay_valuesQ        = true,
+            .delay_numericQ       = true
+        };
         
-        tic("Cholesky constructor");
-        Cholesky_T S ( A.Outer().data(), A.Inner().data(), std::move(perm) );
-        toc("Cholesky constructor");
+        
+        tic("Cholesky symbolic factorization");
+        Cholesky_T S ( A, std::move(perm), args );
+        toc("Cholesky symbolic factorization");
         
         print("");
         
-        tic("Cholesky symbolic");
-//        S.SetSupernodeStrategy( Cholesky_T::SupernodeStrategy_T::Maximal );
-        S.SetSupernodeStrategy( Cholesky_T::SupernodeStrategy_T::Fundamental);
-//        S.SetSupernodeStrategy( Cholesky_T::SupernodeStrategy_T::Amalgamated);
-        TOOLS_DUMP(S.GetSupernodeStrategy());
-        S.SymbolicFactorization();
-        toc("Cholesky symbolic");
-        
-        TOOLS_DUMP(S.GetSupernodeStrategy());
+        TOOLS_DUMP(S.SupernodeStrategy());
         TOOLS_DUMP(S.RequiredTriangularSize());
         TOOLS_DUMP(S.RequiredRectangularSize());
         
@@ -144,11 +153,9 @@ int main()
         print("");
         
         tic("Cholesky numeric factorization");
-            S.SetFactorizationMethod( Cholesky_T::FactorizationMethod_T::Multifrontal );
-//        S.SetFactorizationMethod(( Cholesky_T::FactorizationMethod_T::LeftLooking  );
         S.NumericFactorization(A.Values().data(), reg);
         toc("Cholesky numeric factorization");
-        TOOLS_DUMP(S.GetFactorizationMethod());
+        TOOLS_DUMP(S.FactorizationMethod());
         TOOLS_DUMP(S.NumericallyFactorizedQ());
         TOOLS_DUMP(S.NumericallyGoodQ());
         

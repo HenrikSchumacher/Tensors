@@ -11,7 +11,7 @@ protected:
 
     void CreateAssemblyTree()
     {
-        TOOLS_PTIMER(timer,ClassName()+"::CreateAssemblyTree");
+        TOOLS_PTIMER(timer,MethodName("CreateAssemblyTree"));
 
         cref<Tensor1<Int,Int>> parents = EliminationTree().Parents();
 
@@ -37,7 +37,10 @@ protected:
             
             // This is just the cost for `trsm` and `potrf` in `FactorizeSupernode`!
             
-            SN_costs[k] = ( n_0 * ( n_0 + 1 ) ) * ( ( n_0 + 2 ) * factor + 0.5 * n_1 );
+            const double d_n_0 = static_cast<double>(n_0);
+            const double d_n_1 = static_cast<double>(n_1);
+            
+            SN_costs[k] = (d_n_0 * (d_n_0 + 1.)) * ((d_n_0 + 2.) * factor + 0.5 * d_n_1);
             
             // TODO: Add estimate for costs for `herk` and `gemm` in `FetchFromDescendants`!
             // TODO: Add estimate for costs for `ComputeIntersection`!
@@ -51,11 +54,14 @@ protected:
             const Int n_0 =               SN_rp   [k+1] - SN_rp   [k];
             const Int n_1 = int_cast<Int>(SN_outer[k+1] - SN_outer[k]);
             
-            SN_costs[k] = ( n_0 * ( n_0 + 1 ) ) * ( ( n_0 + 2 ) * factor + 0.5 * n_1 );
+            const double d_n_0 = static_cast<double>(n_0);
+            const double d_n_1 = static_cast<double>(n_1);
+            
+            SN_costs[k] = (d_n_0 * (d_n_0 + 1.)) * ((d_n_0 + 2.) * factor + 0.5 * d_n_1);
             
         }
         
         SN_costs[SN_count] = 0.;
 
-        aTree = Tree_T ( std::move(SN_parents), std::move(SN_costs), thread_count );
+        aTree = Tree_T ( std::move(SN_parents), std::move(SN_costs), settings.thread_count );
     }
