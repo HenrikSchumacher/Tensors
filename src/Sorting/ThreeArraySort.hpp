@@ -31,7 +31,7 @@ namespace Tensors
         {
             // Sort the elements in array `v_0` and `v_1` according to the corresp. elements in the array `keys`.
             
-            if( n <= Scalar::One<Int> )
+            if( n <= Int{1} )
             {
                 return;
             }

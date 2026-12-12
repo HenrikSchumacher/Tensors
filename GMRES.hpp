@@ -298,8 +298,8 @@ namespace Tensors
                     // z = -b
                     combine_matrices<F_T::Minus,F_T::Zero,VarSize,NRHS,Parallel>
                     (
-                        -Scalar::One<Scal>, B,        ldB,
-                        Scalar::Zero<Scal>, z.data(), nrhs,
+                        Scal{-1}, B,        ldB,
+                        Scal{ 0}, z.data(), nrhs,
                         n, nrhs, thread_count
                     );
                 }
@@ -310,8 +310,8 @@ namespace Tensors
                     
                     combine_matrices<F_T::Minus,F_T::Plus,VarSize,NRHS,Parallel>
                     (
-                        -Scalar::One<Scal>, B,        ldB,
-                         Scalar::One<Scal>, z.data(), nrhs,
+                        Scal{-1}, B,        ldB,
+                        Scal{ 1}, z.data(), nrhs,
                         n, nrhs, thread_count
                     );
                 }
@@ -330,8 +330,8 @@ namespace Tensors
                     // Q[0] = -b
                     combine_matrices<F_T::Minus,F_T::Zero,VarSize,NRHS,Parallel>
                     (
-                        -Scalar::One<Scal>, B,         ldB,
-                        Scalar::Zero<Scal>, Q.data(0), nrhs,
+                        Scal{-1}, B,         ldB,
+                        Scal{ 0}, Q.data(0), nrhs,
                         n, nrhs, thread_count
                     );
                 }
@@ -342,8 +342,8 @@ namespace Tensors
                     
                     combine_matrices<F_T::Minus,F_T::Plus,VarSize,NRHS,Parallel>
                     (
-                        -Scalar::One<Scal>, B,         ldB,
-                         Scalar::One<Scal>, Q.data(0), nrhs,
+                        Scal{-1}, B,         ldB,
+                        Scal{ 1}, Q.data(0), nrhs,
                         n, nrhs, thread_count
                     );
                 }
@@ -452,14 +452,14 @@ namespace Tensors
             {
                 // solution = 0 - x.
                 combine_buffers<F_T::Minus,F_T::Zero,VarSize,Parallel>(
-                    -Scalar::One<Scal>, x.data(),
-                    Scalar::Zero<Scal>, solution.data(),
+                    Scal{-1}, x.data(),
+                    Scal{ 0}, solution.data(),
                     n * nrhs, thread_count
                 );
                 
 //                combine_matrices<F_T::Minus,F_T::Zero,VarSize,NRHS,Parallel>(
-//                    -Scalar::One<Scal>, x.data(),        nrhs,
-//                    Scalar::Zero<Scal>, solution.data(), nrhs,
+//                    Scal{-1}, x.data(),        nrhs,
+//                    Scal{ 0}, solution.data(), nrhs,
 //                    n, nrhs, thread_count
 //                );
             }
@@ -467,14 +467,14 @@ namespace Tensors
             {
                 // solution = X - x.
                 combine_buffers<F_T::Minus,F_T::Plus,VarSize,Parallel>(
-                    -Scalar::One<Scal>, x.data(),
-                     Scalar::One<Scal>, solution.data(),
+                    Scal{-1}, x.data(),
+                    Scal{ 1}, solution.data(),
                     n * nrhs, thread_count
                 );
                 
 //                combine_matrices<F_T::Minus,F_T::Plus,VarSize,NRHS,Parallel>(
-//                    -Scalar::One<Scal>, x.data(),        nrhs,
-//                     Scalar::One<Scal>, solution.data(), nrhs,
+//                    Scal{-1}, x.data(),        nrhs,
+//                    Scal{ 1}, solution.data(), nrhs,
 //                    n, nrhs, thread_count
 //                );
             }
@@ -632,8 +632,8 @@ namespace Tensors
 
                     if( Abs(xi) <= Scalar::eps<Scal> * r )
                     {
-                        cos = Scalar::Zero<Scal>;
-                        sin = Scalar::One<Scal>;
+                        cos = 0;
+                        sin = 1;
                     }
                     else
                     {

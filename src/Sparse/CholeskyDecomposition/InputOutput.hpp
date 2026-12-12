@@ -27,8 +27,8 @@ void ReadRightHandSide(
 //        perm.Permute( B, ldB, X.data(), nrhs, Inverse::False, nrhs );
     
     perm.template PermuteCombine<NRHS>(
-        Scalar::One <Scal>, B,        ldB,
-        Scalar::Zero<Scal>, X.data(), nrhs,
+        Scal{1}, B,        ldB,
+        Scal{0}, X.data(), nrhs,
         Inverse::False, nrhs
     );
 }
@@ -282,7 +282,7 @@ Real FactorLogDeterminant() const
             return log_det_local;
         },
         []( Real v, Real & r ) { r += v; },
-        Scalar::Zero<Real>,
+        Real{0},
         ThreadCount()
     );
 }

@@ -42,8 +42,8 @@ namespace Tensors
         mutable bool inv_computedQ = true;
         mutable bool validQ        = false;
         
-        static constexpr Int zero = Scalar::Zero<Int>;
-        static constexpr Int one  = Scalar::One<Int>;
+        static constexpr Int zero = 0;
+        static constexpr Int one  = 1;
         
     public:
         
@@ -222,7 +222,6 @@ namespace Tensors
         template<typename J>
         void SetInversePermutation( cptr<J> p_inv_ )
         {
-//            print("SetInversePermutation");
             // TODO: check p_inv_ for triviality during copy.
 //            p_inv.Read(p_inv_);
 
@@ -242,7 +241,7 @@ namespace Tensors
             
             if( !okayQ )
             {
-                eprint(MethodName("SetInversePermutation") + ": Something went wrong here.");
+                Msgr::eprint("SetInversePermutation", "Something went wrong here.");
             }
             
             computedQ     = true;
@@ -580,12 +579,12 @@ namespace Tensors
                 
                 cptr<Int> r = GetPermutation().data();
 
-                if( cols == Scalar::One<Int> )
+                if( cols == Int{1} )
                 {
                     // TODO: Is there any merit in this specialization?
                     // TODO: Shouldn't copy_buffer handle that appropriately?
                     
-                    if( (ldX == Scalar::One<Int>) && (ldY == Scalar::One<Int>) )
+                    if( (ldX == Int{1}) && (ldY == Int{1}) )
                     {
                         Do<parQ>(
                             [=,this]( const Int i )
@@ -637,7 +636,7 @@ namespace Tensors
             cptr<X_T> X,
             mptr<Y_T> Y,
             const Inverse inverseQ,
-            Int cols = Scalar::One<Int>
+            Int cols = Int{1}
         )
         {
             Permute<COLS>( X, cols, Y, cols, inverseQ, cols );
@@ -648,13 +647,13 @@ namespace Tensors
         {
             if( X.Size() != n )
             {
-                eprint(ClassName()+"::Permute: First input array has incorrect dimension. Doing nothing.");
+                Msgr::eprint("Permute", "First input array has incorrect dimension. Doing nothing.");
                 return;
             }
             
             if( Y.Size() != n )
             {
-                eprint(ClassName()+"::Permute: Second input array has incorrect dimension. Doing nothing.");
+                Msgr::eprint("Permute", "Second input array has incorrect dimension. Doing nothing.");
                 return;
             }
             
@@ -666,19 +665,19 @@ namespace Tensors
         {
             if( X.Size() != n )
             {
-                eprint(ClassName()+"::Permute: First input array has incorrect dimension. Doing nothing.");
+                Msgr::eprint("Permute", "First input array has incorrect dimension. Doing nothing.");
                 return;
             }
             
             if( Y.Size() != n )
             {
-                eprint(ClassName()+"::Permute: Second input array has incorrect dimension. Doing nothing.");
+                Msgr::eprint("Permute", "Second input array has incorrect dimension. Doing nothing.");
                 return;
             }
             
             if( X.Dim(1) != Y.Dim(1) )
             {
-                eprint(ClassName()+"::Permute: Number of columns of input arrays do not coincide. Doing nothing.");
+                Msgr::eprint("Permute", "Number of columns of input arrays do not coincide. Doing nothing.");
                 return;
             }
             
@@ -754,7 +753,7 @@ namespace Tensors
                 
                 if( (p_i < zero) || (p_i >= n) )
                 {
-                    wprint(MethodName("PermutationQ") + ": Input list p has value p["+ToString(i)+"] = "+ToString(p_i)+" out of range [0,"+ToString(n)+"[!");
+                    Msgr::wprint("PermutationQ", "Input list p has value p[",i,"] = ", p_i, " out of range [0,", n, "[!");
                     return false;
                 }
                 else
@@ -767,12 +766,12 @@ namespace Tensors
 
             if( m_0 != one )
             {
-                eprint(MethodName("PermutationQ") + ": Input does not attain all values in range!");
+                Msgr::eprint("PermutationQ", "Input does not attain all values in range!");
             }
             
             if( m_1 != one )
             {
-                eprint(MethodName("PermutationQ") + ": Input has duplicates!");
+                Msgr::eprint("PermutationQ", "Input has duplicates!");
             }
             
             return ( m_0 == one ) && ( m_1 );
@@ -788,13 +787,13 @@ namespace Tensors
                 }
                 else
                 {
-                    eprint(MethodName("PermutationQ") + ": field p_inv is not a permutation!");
+                    Msgr::eprint("PermutationQ", "Field p_inv is not a permutation!");
                     return false;
                 }
             }
             else
             {
-                eprint(MethodName("PermutationQ") +": field p is not a permutation!");
+                Msgr::eprint("PermutationQ", "Field p is not a permutation!");
                 return false;
             }
         }
@@ -847,7 +846,7 @@ namespace Tensors
         const LInt nnz
     )
     {
-        TOOLS_PTIMER(timer,std::string("PermutePatternCSR<") + TypeName<Int> + "," + TypeName<LInt> + ">");
+        TOOLS_PTIMER(timer,ct_string("PermutePatternCSR<") + TypeName<Int> + "," + TypeName<LInt> + ">");
         
         const Int m = P.Size();
 

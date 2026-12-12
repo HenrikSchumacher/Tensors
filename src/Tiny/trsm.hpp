@@ -17,7 +17,7 @@ namespace Tensors
         {
             // Solves opA(A) * C = alpha * B and stores the result in B.
             
-            static_assert( side == Side::Left, "Tiny::trsm is not defined for Side::Right.");
+            static_assert( side == Side::Left,  "Tiny::trsm is not defined for Side::Right.");
             static_assert( uplo == UpLo::Upper, "Tiny::trsm is not defined for UpLo::Lower.");
 
             Tiny::UpperTriangularMatrix<N,Scal,Int> A;
@@ -38,7 +38,7 @@ namespace Tensors
         {
             // Solves opA(A) * C = alpha * B and stores the result in B.
             
-            static_assert( side == Side::Left, "Tiny::trsm is not defined for Side::Right.");
+            static_assert( side == Side::Left,  "Tiny::trsm is not defined for Side::Right.");
             static_assert( uplo == UpLo::Upper, "Tiny::trsm is not defined for UpLo::Lower.");
             
             Tiny::UpperTriangularMatrix<N,Scal,Int> A;

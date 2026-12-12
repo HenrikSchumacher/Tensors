@@ -183,7 +183,7 @@ namespace Tensors
                             for( LInt i = 0; i < int_cast<LInt>(n_1); ++i )
                             {
                                 combine_buffers<Scalar::Flag::Generic,Scalar::Flag::Zero>(
-                                    - Conj(U_1[i]), X_0, Scalar::Zero<Scal>, &X_1[nrhs*i], nrhs
+                                    - Conj(U_1[i]), X_0, Scal{0}, &X_1[nrhs*i], nrhs
                                 );
                             }
                         }
