@@ -3,7 +3,7 @@ public:
     template<class Worker_T>
     void Traverse_Descendants_PostOrdered( mref<Worker_T> worker, const Int node ) const
     {
-        TOOLS_DEBUG_PRINT(ClassName()+"::Traverse_Descendants_PostOrdered ( node = " + ToString(node) + " ) begins.");
+        TOOLS_DEBUG_PRINT((ClassName()+"::Traverse_Descendants_PostOrdered ( node = ") + ToString(node) + " ) begins.");
 
         // Applies ker to the descendants of the node _and the node itself_ in postorder.
 
@@ -22,25 +22,21 @@ public:
             worker(desc);
         }
         
-        TOOLS_DEBUG_PRINT(ClassName()+"::Traverse_Descendants_PostOrdered ( node = " + ToString(node) + " ) ends.");
+        TOOLS_DEBUG_PRINT((ClassName()+"::Traverse_Descendants_PostOrdered ( node = ") + ToString(node) + " ) ends.");
     }
 
     template<Parallel_T parQ = Parallel, class Worker_T>
     void Traverse_PostOrdered( mref<std::vector<std::unique_ptr<Worker_T>>> workers ) const
     {
-        std::string tag = ClassName()+"::Traverse_PostOrdered<" + ToString(parQ) + ">";
+        constexpr auto tag = ct_string("Traverse_PostOrdered") + "<" + to_ct_string(parQ) + ">";
         
         if( !PostOrderedQ() )
         {
-            eprint(tag+" requires postordered tree! Doing nothing.");
+            Msgr::eprint(tag, "This requires a postordered tree! Doing nothing.");
             return;
         }
         
-        TOOLS_PTIMER(timer,tag);
-        
-//        std::string tag_1 = "Apply worker " + workers[0]->ClassName() + " to level";
-//        
-//        const Int target_split_level = static_cast<Int>(tree_top_levels.size()-1);
+        TOOLS_PTIMER(timer,MethodName(tag));
         
         // Process the subtrees, but not their roots!
         // (That is to be done by these roots' parents!)
@@ -53,21 +49,11 @@ public:
             Do<parQ,Dynamic>(
                 [=,this,&workers]( const Size_T thread, const Size_T k )
                 {
-//                    const Time start_time = Clock::now();
-
                     mref<Worker_T> worker = *workers[thread];
 
                     const Int node = subtrees[k];
 
                     Traverse_Descendants_PostOrdered( worker, node );
-
-//                    const Time stop_time = Clock::now();
-//                    
-//                    pprint(
-//                        tag + ": Worker " + ToString(thread) + " required " +
-//                             ToString(Tools::Duration(start_time,stop_time)) +
-//                            " s for the " + ToString(DescendantCount(node)) + " descendants of node " + ToString(node) + "."
-//                    );
                 },
                 {k_begin, k_end}, use_threads
             );
@@ -84,26 +70,14 @@ public:
             Do<parQ,Dynamic>(
                 [=,this,&workers]( const Size_T thread, const Size_T k )
                 {
-//                    const Time start_time = Clock::now();
-
                     mref<Worker_T> worker = *workers[thread];
 
                     const Int node = tree_top_levels[d][k];
 
                     worker( node );
-
-//                    const Time stop_time = Clock::now();
-//                    
-//                    pprint(
-//                        tag + ": Worker " + ToString(thread) + " required " +
-//                             ToString(Tools::Duration(start_time,stop_time)) +
-//                            " s for completing node " + ToString(node) + "."
-//                    );
                 },
                 {k_begin, k_end}, use_threads
             );
-
-//            TOOLS_PTOC(tag_1 + " = "+ToString(d)+"; using " + ToString(use_threads) + " threads.");
 
         } // for( Int d = target_split_level; d --> Scalar::One<Int> ; )
     }

@@ -19,6 +19,8 @@ namespace Tensors
             using Int  = Int_;
             using LInt = LInt_;
             
+            using Class_T = CholeskyFactorizer_Multifrontal;
+            
 //            using Chol_T   = CholeskyDecomposition<Scal,Int,LInt>;
             
 //            using Update_T = typename CholeskyDecomposition<Scal,Int,LInt,Sequential>::Update_T;
@@ -95,7 +97,7 @@ namespace Tensors
             ,   A_rp            ( chol.A.Outer().data()                         )
             ,   A_ci            ( chol.A.Inner().data()                         )
             ,   A_val           ( chol.A_val.data()                             )
-            ,   reg             ( chol.reg                                      )
+            ,   reg             ( chol.settings.regularizer                     )
             ,   child_ptr       ( chol.AssemblyTree().ChildPointers().data()    )
             ,   child_idx       ( chol.AssemblyTree().ChildIndices().data()     )
             ,   parents         ( chol.AssemblyTree().Parents().data()          )
@@ -511,9 +513,28 @@ namespace Tensors
                 return goodQ;
             }
             
-            std::string ClassName() const
+        public:
+            
+            using Msgr = Tools::Messenger<Class_T>;
+
+            static auto MethodName( const std::string & tag )
             {
-                return std::string("Sparse::CholeskyFactorizer_Multifrontal")+"<"+TypeName<Scal>+","+TypeName<Int>+","+TypeName<LInt>+">";
+                return Msgr::MethodName(tag);
+            }
+            
+            template<typename A>
+            static consteval auto MethodName( const A & tag )
+            {
+                return Msgr::MethodName(tag);
+            }
+            
+            static consteval auto ClassName()
+            {
+                return ct_string("Sparse::CholeskyFactorizer_Multifrontal")
+                    + "<" + TypeName<Scal>
+                    + "," + TypeName<Int>
+                    + "," + TypeName<LInt>
+                    + ">";
             }
             
         }; // class CholeskyFactorizer_Multifrontal

@@ -328,9 +328,9 @@ namespace Tensors
 //                {
 //                    BLAS::gemm<Layout::RowMajor,a_intRM ? Op::Trans : Op::Id,Op::Id>(
 //                        a_intRM ? ROWS : COLS, NRHS, a_intRM ? COLS : ROWS,
-//                        Scalar::One<Scal>, &a[0][0], a_intRM ? COLS : ROWS,
-//                                           &x[0][0], COLS,
-//                        Scalar::One<Scal>, &y[0][0], ROWS,
+//                        Scal{1}, &a[0][0], a_intRM ? COLS : ROWS,
+//                                 &x[0][0], COLS,
+//                        Scal{1}, &y[0][0], ROWS,
 //                    );
 //
 //                }

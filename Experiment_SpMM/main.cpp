@@ -147,8 +147,8 @@ int main(int argc, const char * argv[])
     for( Int rep = 0; rep < repetitions; ++rep )
     {
         A.Dot<NRHS>(
-            Scalar::One <Complex>, X.data(), NRHS,
-            Scalar::Zero<Complex>, Y.data(), NRHS,
+            Complex{1}, X.data(), NRHS,
+            Complex{0}, Y.data(), NRHS,
             NRHS
         );
     }
@@ -162,23 +162,23 @@ int main(int argc, const char * argv[])
     for( Int rep = 0; rep < repetitions; ++rep )
     {
         Re_A.Dot<NRHS>(
-            Scalar::One <Real>, Re_X.data(), NRHS,
-            Scalar::Zero<Real>, Re_Y.data(), NRHS,
+            Real{1}, Re_X.data(), NRHS,
+            Real{0}, Re_Y.data(), NRHS,
             NRHS
         );
         Re_A.Dot<NRHS>(
-            Scalar::One <Real>, Im_X.data(), NRHS,
-            Scalar::Zero<Real>, Im_Y.data(), NRHS,
+            Real{1}, Im_X.data(), NRHS,
+            Real{0}, Im_Y.data(), NRHS,
             NRHS
         );
         Im_A.Dot<NRHS>(
-            -Scalar::One<Real>, Im_X.data(), NRHS,
-             Scalar::One<Real>, Re_Y.data(), NRHS,
+            Real{-1}, Im_X.data(), NRHS,
+            Real{ 1}, Re_Y.data(), NRHS,
             NRHS
         );
         Im_A.Dot<NRHS>(
-            Scalar::One<Real>, Re_X.data(), NRHS,
-            Scalar::One<Real>, Im_Y.data(), NRHS,
+            Real{1}, Re_X.data(), NRHS,
+            Real{1}, Im_Y.data(), NRHS,
             NRHS
         );
     }

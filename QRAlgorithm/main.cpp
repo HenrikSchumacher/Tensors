@@ -243,7 +243,7 @@ int main(int argc, const char * argv[])
         Tiny::Matrix<n,n,Scal,Int> UH;
         Tiny::Matrix<n,n,Scal,Int> B;
         Tiny::Matrix<n,n,Scal,Int> C;
-        Tiny::Matrix<n,n,Real,  Int> D ( Scalar::Zero<Real> );
+        Tiny::Matrix<n,n,Real,  Int> D ( Real{0} );
         Real error_0 = 0;
         Real error_1 = 0;
         Real error_2 = 0;

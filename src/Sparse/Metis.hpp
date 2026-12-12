@@ -16,6 +16,7 @@ namespace Tensors
         {
         public:
             
+            using Class_T       = Metis;
             using Permutation_T = Permutation<Int,parQ>;
             
             // Default constructor
@@ -38,7 +39,7 @@ namespace Tensors
             
                 // TODO: Do a symmetrization if needed?
                 
-                TOOLS_PTIMER(timer,ClassName()+"::operator()");
+                TOOLS_PTIMER(timer,MethodName("operator()"));
 
                 idx_t n = int_cast<idx_t>(n_);
                 
@@ -55,7 +56,7 @@ namespace Tensors
                 
                 if( !std::in_range<idx_t>(rp_[n]) )
                 {
-                    eprint(ClassName()+"::operator(): row pointers do not fit into type " + TypeName<idx_t> + " .");
+                    Msgr::eprint("operator()", "Row pointers do not fit into type " + TypeName<idx_t> + " .");
                 }
                 
                 // We need to discard the diagonal entries.
@@ -87,12 +88,17 @@ namespace Tensors
             
         public:
             
-            static constexpr std::string ClassName()
+            using Msgr = Tools::Messenger<Class_T>;
+
+            template<typename A>
+            static consteval auto MethodName( const A & tag )
             {
-                return std::string("Metis")
-                    + "<" + TypeName<Int>
-                    + "," + ToString(base)
-                    + ">";
+                return Msgr::MethodName(tag);
+            }
+            
+            static consteval auto ClassName()
+            {
+                return ct_string("Metis")+ "<" + TypeName<Int> + "," + to_ct_string(base) + ">";
             }
             
         }; // class Metis

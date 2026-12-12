@@ -22,6 +22,7 @@ namespace Tensors
         
         static constexpr Parallel_T parQ = parQ_;
         
+        using Class_T        = Tree;
         using Permutation_T  = Permutation<Int,parQ>;
         using BinaryMatrix_T = Sparse::BinaryMatrixCSR<Int,Int,parQ>;
         
@@ -305,9 +306,17 @@ namespace Tensors
                  
     public:
         
-        std::string ClassName() const
+        using Msgr = Tools::Messenger<Class_T>;
+
+        template<typename A>
+        static consteval auto MethodName( const A & tag )
         {
-            return std::string("Tree")+"<"+TypeName<Int>+">";
+            return Msgr::MethodName(tag);
+        }
+        
+        static consteval auto ClassName()
+        {
+            return ct_string("Tree") + "<" + TypeName<Int> + ">";
         }
     };
 }

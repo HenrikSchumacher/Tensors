@@ -22,6 +22,8 @@ namespace Tensors
             using Int  = Int_;
             using LInt = LInt_;
             
+            using Class_T = CholeskyFactorizer_LeftLooking;
+            
         protected:
             
             static constexpr bool debug = false;
@@ -134,7 +136,7 @@ namespace Tensors
             ,   A_rp            ( chol.A.Outer().data()                         )
             ,   A_ci            ( chol.A.Inner().data()                         )
             ,   A_val           ( chol.A_val.data()                             )
-            ,   reg             ( chol.reg                                      )
+            ,   reg             ( chol.settings.regularizer                     )
             ,   child_ptr       ( chol.AssemblyTree().ChildPointers().data()    )
             ,   child_idx       ( chol.AssemblyTree().ChildIndices().data()     )
             ,   SN_rp           ( chol.SN_rp.data()                             )
@@ -183,7 +185,7 @@ namespace Tensors
                 
                 if( n_0 <= izero )
                 {
-                    eprint(ClassName()+"::operator(): n_0<=0");
+                    Msgr::eprint("operator()","n_0<=0");
                     TOOLS_DUMP(s);
                     TOOLS_DUMP(SN_rp[s  ]);
                     TOOLS_DUMP(SN_rp[s+1]);
@@ -888,7 +890,7 @@ namespace Tensors
                 
                 if( !okay )
                 {
-                    eprint("bug in II_pos + IL_pos");
+                    Msgr::eprint("CheckIntersection","bug in II_pos + IL_pos");
                     
                     TOOLS_DUMP(n_0);
                     TOOLS_DUMP(m_1);
@@ -913,7 +915,7 @@ namespace Tensors
                 
                 if( !okay )
                 {
-                    eprint("bug in JJ_pos + JL_pos");
+                    Msgr::eprint("CheckIntersection", "bug in JJ_pos + JL_pos");
                     
                     TOOLS_DUMP(n_1);
                     TOOLS_DUMP(m_1);
@@ -927,11 +929,30 @@ namespace Tensors
                 return goodQ;
             }
             
-            std::string ClassName() const
+        public:
+            
+            using Msgr = Tools::Messenger<Class_T>;
+
+            static auto MethodName( const std::string & tag )
             {
-                return std::string("Sparse::CholeskyFactorizer_LeftLooking")+"<"+TypeName<Scal>+","+TypeName<Int>+","+TypeName<LInt>+">";
+                return Msgr::MethodName(tag);
             }
             
+            template<typename A>
+            static consteval auto MethodName( const A & tag )
+            {
+                return Msgr::MethodName(tag);
+            }
+            
+            static consteval auto ClassName()
+            {
+                return ct_string("Sparse::CholeskyFactorizer_LeftLooking")
+                    + "<" + TypeName<Scal>
+                    + "," + TypeName<Int>
+                    + "," + TypeName<LInt>
+                    + ">";
+            }
+
         }; // class CholeskyFactorizer_LeftLooking
         
     } // namespace Sparse

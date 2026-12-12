@@ -13,7 +13,7 @@ void FromTriples(
     int assemblerQ = false
 )
 {
-    TOOLS_PTIMER(timer,ClassName()+"::FromTriples"
+    TOOLS_PTIMER(timer,MethodName("FromTriples")
         + "<" + TypeName<ExtScal>
         + "," + TypeName<ExtInt>
         + ">("+ ToString(assemblerQ)
@@ -47,7 +47,7 @@ void FromTriples(
     
     if( list_count <= Int(0) )
     {
-        eprint(ClassName()+"::FromTriples: list_count <= 0");
+        Msgr::eprint("FromTriples", "list_count <= 0");
         nnz = LInt(0);
     }
     else

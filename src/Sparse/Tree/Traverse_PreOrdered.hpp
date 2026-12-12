@@ -28,14 +28,14 @@ public:
     template<Parallel_T parQ = Parallel, class Worker_T>
     void Traverse_PreOrdered( std::vector<std::unique_ptr<Worker_T>> & workers ) const
     {
-        std::string tag = ClassName()+"::Traverse_PreOrdered<" + ToString(parQ) + ">";
+        constexpr auto tag = ct_string("Traverse_PreOrdered") + "<" + to_ct_string(parQ) + ">";
         if( !PostOrderedQ() )
         {
-            eprint(tag+" requires postordered tree! Doing nothing.");
+            Msgr::eprint(tag, "This requires a postordered tree! Doing nothing.");
             return;
         }
         
-        TOOLS_PTIMER(timer,tag);
+        TOOLS_PTIMER(timer,MethodName(tag));
         
 //        std::string tag_1 = "Apply worker " + workers[0]->ClassName() + " to level";
 //        
@@ -53,20 +53,11 @@ public:
             Do<parQ,Dynamic>(
                 [=,this,&workers]( const Size_T thread, const Size_T k )
                 {
-//                    const Time start_time = Clock::now();
-
                     Worker_T & worker = *workers[thread];
 
                     const Int node = tree_top_levels[d][k];
 
                     worker( node );
-
-//                    const Time stop_time = Clock::now();
-//                    logprint(
-//                        tag + ": Worker " + ToString(thread) + " required " +
-//                             ToString(Tools::Duration(start_time,stop_time)) +
-//                            " s for completing node " + ToString(node) + " and its direct children."
-//                    );
                 },
                 {k_begin, k_end}, use_threads
             );
@@ -85,21 +76,11 @@ public:
             Do<parQ,Dynamic>(
                 [=,this,&workers]( const Size_T thread, const Size_T k )
                 {
-//                    const Time start_time = Clock::now();
-
                     Worker_T & worker = *workers[thread];
 
                     const Int node = subtrees[k];
 
                     Traverse_Descendants_PreOrdered( worker, node );
-
-//                    const Time stop_time = Clock::now();
-//                    
-//                    logprint(
-//                        tag + ": Worker " + ToString(thread) + " required " +
-//                             ToString(Tools::Duration(start_time,stop_time)) +
-//                            " s for the " + ToString(DescendantCount(node)) + " descendants of node " + ToString(node) + "."
-//                    );
                 },
                 {k_begin, k_end}, use_threads
             );

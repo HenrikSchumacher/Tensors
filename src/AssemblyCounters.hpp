@@ -43,7 +43,7 @@ namespace Tensors
         std::string tag = std::string("AccumulateAssemblyCounters")
             + "<" + TypeName<LInt>
             + "," + TypeName<Int>
-            + "," + ToString(parQ)
+            + "," + to_ct_string(parQ)
             + ">";
         
         TOOLS_PTIMER(timer,tag);

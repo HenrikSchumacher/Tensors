@@ -98,7 +98,7 @@ namespace Tensors
             ReadX( j_global );
 
             combine_buffers<Scalar::Flag::Generic,Scalar::Flag::Plus,COLS_SIZE>(
-                A_const[k_global], x.data(), Scalar::One<Scal>, y.data()
+                A_const[k_global], x.data(), Scal{1}, y.data()
             );
         }
         

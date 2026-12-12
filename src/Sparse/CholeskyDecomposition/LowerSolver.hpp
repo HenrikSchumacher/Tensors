@@ -20,6 +20,8 @@ namespace Tensors
             using Int  = Int_;
             using LInt = LInt_;
             
+            using Class_T = LowerSolver;
+            
         protected:
             
             static constexpr Int izero = 0;
@@ -181,7 +183,7 @@ namespace Tensors
                             for( LInt i = 0; i < int_cast<LInt>(n_1); ++i )
                             {
                                 combine_buffers<Scalar::Flag::Generic,Scalar::Flag::Zero>(
-                                    - Conj(U_1[i]), X_0, Scalar::Zero<Scal>, &X_1[nrhs*i], nrhs
+                                    - Conj(U_1[i]), X_0, Scal{0}, &X_1[nrhs*i], nrhs
                                 );
                             }
                         }
@@ -304,14 +306,28 @@ namespace Tensors
                 }
             }
 
+            
     
         public:
             
-            std::string ClassName() const
+            using Msgr = Tools::Messenger<Class_T>;
+
+            static auto MethodName( const std::string & tag )
             {
-                return std::string("Sparse::LowerSolver")
-                    + "<" + ToString(mult_rhs)
-                    + "," + ToString(lockedQ)
+                return Msgr::MethodName(tag);
+            }
+            
+            template<typename A>
+            static consteval auto MethodName( const A & tag )
+            {
+                return Msgr::MethodName(tag);
+            }
+            
+            static consteval auto ClassName()
+            {
+                return ct_string("Sparse::LowerSolver")
+                    + "<" + to_ct_string(mult_rhs)
+                    + "," + to_ct_string(lockedQ)
                     + "," + TypeName<Scal>
                     + "," + TypeName<Int>
                     + "," + TypeName<LInt>

@@ -29,7 +29,7 @@ namespace Tensors
         {
             // Sort the elements in array `vals` according to the corresp. elements in the array `keys`.
             
-            if( n <= Scalar::One<Int> )
+            if( n <= Int{1} )
             {
                 return;
             }

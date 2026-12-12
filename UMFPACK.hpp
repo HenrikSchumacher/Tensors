@@ -20,25 +20,29 @@ namespace Tensors
         
         using Class_T   = UMFPACK;
         using Pattern_T = Sparse::BinaryMatrixCSR<Int,Int,Sequential>;
-        
-//        static_assert(
-//            SameQ<Scal,Real64> || SameQ<Scal,Complex64> ||
-//            SameQ<Scal,Real32> || SameQ<Scal,Complex32>,
-//            ""
-//        );
-        
+
         static_assert(SameQ<Scal,Real64> || SameQ<Scal,Complex64>,"");
         
         using Real = Scalar::Real<Scal>;
         
         static_assert( SameQ<Int,Int64> || SameQ<Int,Int32>, "");
         
+        class Symbolic;
+        class Numeric;
+        
+        
+        static constexpr Real * null = nullptr;
+        static constexpr int okayQ = UMFPACK_OK;
+        static constexpr bool debugQ = true;
+        
+#include "src/UMFPACK/Symbolic.hpp"
+#include "src/UMFPACK/Numeric.hpp"
+        
+        
     private:
         
-        void * symbolic = nullptr;
-        void * numeric  = nullptr;
-        
-        Real * null     = nullptr;
+        Symbolic symbolic;
+        Numeric  numeric;
         
         Pattern_T pattern;
         Tensor1<Scal,Int> values;
@@ -46,10 +50,7 @@ namespace Tensors
         Tensor1<Scal,Int> x_buffer;
         Tensor1<Scal,Int> b_buffer;
         
-        int symbolic_status = -1;
-        int numeric_status  = -1;
         int solve_status    = -1;
-        
         
     public:
 
@@ -58,15 +59,14 @@ namespace Tensors
         // Destructor
         ~UMFPACK()
         {
-            this->FreeSymbolic();
-            this->FreeNumeric ();
+            TOOLS_PTIMER(timer,MethodName("~UMFPACK") );
         }
         // Copy constructor
         UMFPACK( const UMFPACK & other ) = delete;
         // Copy assignment operator
         UMFPACK & operator=( const UMFPACK & other ) = delete;
 //        // Move constructor
-//        UMFPACK( UMFPACK && other ) = default;
+//        UMFPACK( UMFPACK && other ) = delete;
 //        // Move assignment operator
 //        UMFPACK & operator=( UMFPACK && other ) = default;
         
@@ -79,7 +79,8 @@ namespace Tensors
         ,   x_buffer { pattern.ColCount() }
         ,   b_buffer { pattern.RowCount() }
         {
-            this->SymbolicFactorization();
+            TOOLS_PTIMER(timer,MethodName("UMFPACK") );
+            SymbolicFactorization();
         }
         
         
@@ -90,19 +91,18 @@ namespace Tensors
         )
         :   UMFPACK ( m_, n_, outer_, inner_ )
         {
-            this->SymbolicFactorization();
-            this->NumericFactorization(values_);
+            NumericFactorization(values_);
         }
         
         
         template<typename ExtScal, IntQ ExtInt, IntQ ExtLInt, Parallel_T ExtparQ>
         explicit UMFPACK( cref<Sparse::MatrixCSR<ExtScal,ExtInt,ExtLInt,ExtparQ>> A )
-        :   UMFPACK( A.RowCount(), A.ColCount(), A.Outer(), A.Inner(), A.Values() )
+        :   UMFPACK( A.RowCount(), A.ColCount(), A.Outer().data(), A.Inner().data(), A.Values().data() )
         {}
         
         template<typename ExtScal, IntQ ExtInt, IntQ ExtLInt, Parallel_T ExtparQ>
         explicit UMFPACK( cref<Sparse::BinaryMatrixCSR<ExtScal,ExtInt,ExtparQ>> A )
-        :   UMFPACK( A.RowCount(), A.ColCount(), A.Outer(), A.Inner() )
+        :   UMFPACK( A.RowCount(), A.ColCount(), A.Outer().data(), A.Inner().data() )
         {}
 
         
@@ -141,12 +141,22 @@ namespace Tensors
         
         int SymbolicStatus() const
         {
-            return symbolic_status;
+            return symbolic.Status();
+        }
+        
+        bool SymbolicReadyQ() const
+        {
+            return symbolic.ReadyQ();
         }
         
         int NumericStatus() const
         {
-            return numeric_status;
+            return numeric.Status();
+        }
+        
+        bool NumericReadyQ() const
+        {
+            return numeric.ReadyQ();
         }
         
         
@@ -155,97 +165,21 @@ namespace Tensors
             return solve_status;
         }
         
-        
         void SymbolicFactorization()
         {
-            if( symbolic != nullptr ) { return; }
+            TOOLS_PTIMER(timer,MethodName("SymbolicFactorization") );
             
-            TOOLS_PTIMER(timer,ClassName()+"::SymbolicFactorization" );
-            
-            const Int m = pattern.RowCount();
-            const Int n = pattern.ColCount();
-            
-            Int * Ap = pattern.Outer().data();
-            Int * Ai = pattern.Inner().data();
-            
-            if constexpr( SameQ<Int,Int64> )
+            if( symbolic.ReadyQ() && (symbolic.Status() == okayQ) )
             {
-                if constexpr( SameQ<Scal,Real64> )
-                {
-                    symbolic_status = umfpack_dl_symbolic(m,n,Ap,Ai,null,&symbolic,null,null);
-                }
-//                else if constexpr( SameQ<Scal,Real32> )
-//                {
-//                    symbolic_status = umfpack_sl_symbolic(m,n,Ap,Ai,null,&symbolic,null,null);
-//                }
-                else if constexpr( SameQ<Scal,Complex64> )
-                {
-                    symbolic_status = umfpack_zl_symbolic(m,n,Ap,Ai,null,null,&symbolic,null,null);
-                }
-//                else if constexpr( SameQ<Scal,Complex32> )
-//                {
-//                    symbolic_status = umfpack_cl_symbolic(m,n,Ap,Ai,null,null,&symbolic,null,null);
-//                }
-            }
-            else if constexpr( SameQ<Int,Int32> )
-            {
-                if constexpr( SameQ<Scal,Real64> )
-                {
-                    symbolic_status = umfpack_di_symbolic(m,n,Ap,Ai,null,&symbolic,null,null);
-                }
-//                else if constexpr( SameQ<Scal,Real32> )
-//                {
-//                    symbolic_status = umfpack_si_symbolic(m,n,Ap,Ai,null,&symbolic,null,null);
-//                }
-                else if constexpr( SameQ<Scal,Complex64> )
-                {
-                    symbolic_status = umfpack_zi_symbolic(m,n,Ap,Ai,null,null,&symbolic,null,null);
-                }
-//                else if constexpr( SameQ<Scal,Complex32> )
-//                {
-//                    symbolic_status = umfpack_ci_symbolic(m,n,Ap,Ai,null,null,&symbolic,null,null);
-//                }
+                Msgr::wprint("SymbolicFactorization", "The symbolics factorization is already performed and in valid state. Aborting.");
+                return;
             }
             
-            if( symbolic_status != UMFPACK_OK )
-            {
-                Msgr::eprint("SymbolicFactorization", "Returned error code is ", symbolic_status, ". Message: ", this->SymbolicErrorMessage(symbolic_status));
-            }
-        }
-        
-        std::string SymbolicErrorMessage( int status )
-        {
-            switch(status)
-            {
-                case UMFPACK_OK:
-                {
-                    return "Symbolic factorization was successful.";
-                }
-                case UMFPACK_ERROR_n_nonpositive:
-                {
-                    return "Size of matrix is less than zero.";
-                }
-                case UMFPACK_ERROR_invalid_matrix:
-                {
-                    return "One of the following issues: number of entries in the matrix is negative, first row pointer is nonzero, a column has a negative number of entries, a row index is out of bounds, or the columns of input matrix were jumbled (unsorted columns or duplicate entries).";
-                }
-                case UMFPACK_ERROR_out_of_memory:
-                {
-                    return "Insufficient memory to perform the symbolic analysis.";
-                }
-                case UMFPACK_ERROR_argument_missing:
-                {
-                    return "One or more required arguments is missing.";
-                }
-                case UMFPACK_ERROR_internal_error:
-                {
-                    return "Something very serious went wrong. This is a bug. Please contact the author (DrTimothyAldenDavis@gmail.com).";
-                }
-                default:
-                {
-                    return "Unknown error code.";
-                }
-            }
+            symbolic = Symbolic(
+                pattern.RowCount(), pattern.ColCount(), pattern.Outer().data(), pattern.Inner().data()
+            );
+
+            TOOLS_LOGDUMP(symbolic.ptr);
         }
 
         
@@ -254,102 +188,17 @@ namespace Tensors
         void NumericFactorization( cptr<ExtScal> a_ )
         {
             values.Read(a_);
-            
-            this->NumericFactorization();
+            NumericFactorization();
         }
         
         void NumericFactorization()
         {
-            TOOLS_PTIMER(timer,ClassName()+"::NumericFactorization");
-            
-            if( symbolic_status != UMFPACK_OK )
-            {
-                Msgr::eprint("NumericFactorization","Called with invalid symbolic factorization. symbolic_status = ", symbolic_status, ". Message: ", this->SymbolicErrorMessage(symbolic_status)
-                );
-            }
-            
-            Int  * Ap = pattern.Outer().data();
-            Int  * Ai = pattern.Inner().data();
-            Real * Ax = reinterpret_cast<Real *>(values.data());
+            TOOLS_PTIMER(timer,MethodName("NumericFactorization"));
 
-            if constexpr( SameQ<Int,Int64> )
-            {
-                if constexpr( SameQ<Scal,Real64> )
-                {
-                    numeric_status = umfpack_dl_numeric(Ap,Ai,Ax,symbolic,&numeric,null,null);
-                }
-//                else if constexpr( SameQ<Scal,Real32> )
-//                {
-//                    numeric_status = umfpack_sl_numeric(Ap,Ai,Ax,symbolic,&numeric,null,null);
-//                }
-                else if constexpr( SameQ<Scal,Complex64> )
-                {
-                    numeric_status = umfpack_zl_numeric(Ap,Ai,Ax,null,symbolic,&numeric,null,null);
-                }
-//                else if constexpr( SameQ<Scal,Complex32> )
-//                {
-//                    numeric_status = umfpack_cl_numeric(Ap,Ai,Ax,null,symbolic,&numeric,null,null);
-//                }
-            }
-            else //  if constexpr( SameQ<Int,Int32> )
-            {
-                if constexpr( SameQ<Scal,Real64> )
-                {
-                    numeric_status = umfpack_di_numeric(Ap,Ai,Ax,symbolic,&numeric,null,null);
-                }
-//                else if constexpr( SameQ<Scal,Real32> )
-//                {
-//                    numeric_status = umfpack_si_numeric(Ap,Ai,Ax,symbolic,&numeric,null,null);
-//                }
-                else if constexpr( SameQ<Scal,Complex64> )
-                {
-                    numeric_status = umfpack_zi_numeric(Ap,Ai,Ax,null,symbolic,&numeric,null,null);
-                }
-//                else if constexpr( SameQ<Scal,Complex32> )
-//                {
-//                    numeric_status = umfpack_ci_numeric(Ap,Ai,Ax,null,symbolic,&numeric,null,null);
-//                }
-            }
+            // Make sure to deallocate first to not increase peak memory.
+            numeric = Numeric();
             
-            if( numeric_status != UMFPACK_OK )
-            {
-                Msgr::eprint("NumericFactorization","Returned error code is ", numeric_status, ". Message: ", this->NumericErrorMessage(numeric_status) );
-            }
-        }
-        
-        std::string NumericErrorMessage( int status )
-        {
-            switch(status)
-            {
-                case UMFPACK_OK:
-                {
-                    return "Numeric factorization was successful.";
-                }
-                case UMFPACK_WARNING_singular_matrix:
-                {
-                    return "Numeric factorization was successful, but the matrix is singular.";
-                }
-                case UMFPACK_ERROR_out_of_memory:
-                {
-                    return "Insufficient memory to complete the numeric factorization.";
-                }
-                case UMFPACK_ERROR_argument_missing:
-                {
-                    return "One or more required arguments are missing.";
-                }
-                case UMFPACK_ERROR_invalid_Symbolic_object:
-                {
-                    return "Symbolic object provided as input is invalid.";
-                }
-                case UMFPACK_ERROR_different_pattern:
-                {
-                    return "The sparsity pattern has changed since the call to `SymbolicFactorization`.";
-                }
-                default:
-                {
-                    return "Unknown error code.";
-                }
-            }
+            numeric = Numeric(symbolic, pattern.Outer().data(), pattern.Inner().data(), values.data());
         }
         
     private:
@@ -379,15 +228,13 @@ namespace Tensors
             }
         }
         
-        
-        
     public:
         
         template<
             Op op = Op::Id, F_T alpha_flag, F_T beta_flag,
             typename a_T, typename B_T, typename b_T, typename X_T
         >
-        void Solve( const a_T alpha, cptr<B_T> B, const b_T beta, mptr<X_T> X )
+        int Solve( const a_T alpha, cptr<B_T> B, const b_T beta, mptr<X_T> X )
         {
             constexpr auto tag = ct_string("Solve")
                 + "<" + TypeName<a_T>
@@ -395,23 +242,24 @@ namespace Tensors
                 + "," + TypeName<b_T>
                 + "," + TypeName<X_T>
                 + ">";
-            
-            if( numeric_status != UMFPACK_OK )
-            {
-                Msgr::eprint(tag, "Called without valid numeric factorization. numeric_status = ", numeric_status, "." );
-                return;
-            }
-            
-            if( numeric == nullptr )
-            {
-                Msgr::eprint(tag, "NumericFactorization has not been called, yet." );
-                return;
-            }
-            
-            
+
             TOOLS_PTIMER(timer,MethodName(tag));
             
-            // UMFPACK works with CSC format; we use CSR format.
+            constexpr auto msg = ". Aborting.";
+            
+            if( !numeric.ReadyQ() )
+            {
+                Msgr::eprint(tag, "NumericFactorization has not been called, yet", msg );
+                return 1;
+            }
+            
+            if( numeric.Status() != okayQ )
+            {
+                Msgr::eprint(tag, "Called without valid numeric factorization. numeric.Status() = ", numeric.Status(), msg );
+                return 1;
+            }
+            
+            // UMFPACK works with CSC format; we prefer CSR format.
             // Hence, we have to make sure that things are correctly transposed.
 
             const int mode = this->template SolveMode<op>();
@@ -436,59 +284,36 @@ namespace Tensors
                 if constexpr( SameQ<Scal,Real64> )
                 {
                     solve_status = umfpack_dl_solve(
-                        mode,Ap,Ai,Ax,x_ptr,b_ptr,numeric,null,null
+                        mode,Ap,Ai,Ax,x_ptr,b_ptr,numeric.ptr,null,null
                     );
                 }
-//                else if constexpr( SameQ<Scal,Real32> )
-//                {
-//                    solve_status = umfpack_sl_solve(
-//                        mode,Ap,Ai,Ax,x_ptr,b_ptr,numeric,null,null
-//                    );
-//                }
                 else if constexpr( SameQ<Scal,Complex64> )
                 {
                     solve_status = umfpack_zl_solve(
-                        mode,Ap,Ai,Ax,null,x_ptr,null,b_ptr,null,numeric,null,null
+                        mode,Ap,Ai,Ax,null,x_ptr,null,b_ptr,numeric.ptr,null,null
                     );
                 }
-//                else if constexpr( SameQ<Scal,Complex32> )
-//                {
-//                    solve_status = umfpack_cl_solve(
-//                        mode,Ap,Ai,Ax,null,x_ptr,null,b_ptr,null,numeric,null,null
-//                    );
-//                }
             }
             else
             {
                 if constexpr( SameQ<Scal,Real64> )
                 {
                     solve_status = umfpack_di_solve(
-                        mode,Ap,Ai,Ax,x_ptr,b_ptr,numeric,null,null
+                        mode,Ap,Ai,Ax,x_ptr,b_ptr,numeric.ptr,null,null
                     );
                 }
-//                else if constexpr( SameQ<Scal,Real32> )
-//                {
-//                    solve_status = umfpack_si_solve(
-//                        mode,Ap,Ai,Ax,x_ptr,b_ptr,numeric,null,null
-//                    );
-//                }
                 else if constexpr( SameQ<Scal,Complex64> )
                 {
                     solve_status = umfpack_zi_solve(
-                        mode,Ap,Ai,Ax,null,x_ptr,null,b_ptr,null,numeric,null,null
+                        mode,Ap,Ai,Ax,null,x_ptr,null,b_ptr,null,numeric.ptr,null,null
                     );
                 }
-//                else if constexpr( SameQ<Scal,Complex32> )
-//                {
-//                    solve_status = umfpack_ci_solve(
-//                        mode,Ap,Ai,Ax,null,x_ptr,null,b_ptr,null,numeric,null,null
-//                    );
-//                }
             }
             
             if( solve_status != 0 )
             {
                 Msgr::eprint("Solve", "Returned error code is ", solve_status, ".");
+                return solve_status;
             }
 
             // We have to conjugate x to emulate the conjugate-transpose solve.
@@ -498,6 +323,8 @@ namespace Tensors
             >(
                 alpha, x_buffer.data(), beta, X, ColCount()
             );
+            
+            return 0;
         }
         
         template<Op op = Op::Id, typename B_T, typename X_T>
@@ -506,23 +333,35 @@ namespace Tensors
             this->template Solve<op,F_T::Plus,F_T::Zero>( Scal(1), B, Scal(0), X );
         }
         
-        
         std::pair<Scal,Real> Determinant()
         {
             constexpr auto tag = ct_string("Determinant");
             
             TOOLS_PTIMER(timer,MethodName(tag));
             
-            if( numeric == nullptr )
+            if( !symbolic.ReadyQ() )
             {
-                Msgr::eprint(tag, "NumericFactorization has not been called, yet." );
-                return std::pair<Scal,Real>( 0, 0 );
+                Msgr::eprint(tag, "SymbolicFactorization has not been called, yet." );
+                
+                return std::pair<Scal,Real>( Scalar::NaN<Scal>, 0 );
             }
             
-            if( (symbolic_status != 0) || (numeric_status != 0) )
+            if( (symbolic.Status() != okayQ)  )
             {
-                Msgr::wprint(tag, "Called without valid numeric factorization. Numeric_status = ", numeric_status, "." );
-                return std::pair<Scal,Real>( 0, 0 );
+                Msgr::wprint(tag, "Called without valid symbolic factorization. symbolic.Status() = ", symbolic.Status(), "." );
+                return std::pair<Scal,Real>( Scalar::NaN<Scal>, 0 );
+            }
+            
+            if( !numeric.ReadyQ() )
+            {
+                Msgr::eprint(tag, "NumericFactorization has not been called, yet." );
+                return std::pair<Scal,Real>( Scalar::NaN<Scal>, 0 );
+            }
+            
+            if( (numeric.Status() != okayQ) )
+            {
+                Msgr::wprint(tag, "Called without valid numeric factorization. numeric.Status() = ", numeric.Status(), "." );
+                return std::pair<Scal,Real>( Scalar::NaN<Scal>, 0 );
             }
             
             Scal Mx;
@@ -537,54 +376,30 @@ namespace Tensors
                 if constexpr( SameQ<Scal,Real64> )
                 {
                     status = umfpack_dl_get_determinant(
-                        &Mx,&Ex,numeric,info.data()
+                        &Mx,&Ex,numeric.ptr,info.data()
                     );
                 }
-//                else if constexpr( SameQ<Scal,Real32> )
-//                {
-//                    status = umfpack_sl_get_determinant(
-//                        &Mx,&Ex,numeric,info.data()
-//                    );
-//                }
                 else if constexpr( SameQ<Scal,Complex64> )
                 {
                     status = umfpack_zl_get_determinant(
-                        reinterpret_cast<Real *>(&Mx),null,&Ex,numeric,info.data()
+                        reinterpret_cast<Real *>(&Mx),null,&Ex,numeric.ptr,info.data()
                     );
                 }
-//                else if constexpr( SameQ<Scal,Complex32> )
-//                {
-//                    status = umfpack_cl_get_determinant(
-//                        reinterpret_cast<Real *>(&Mx),null,&Ex,numeric,info.data()
-//                    );
-//                }
             }
             else if constexpr( SameQ<Int,Int32> )
             {
                 if constexpr( SameQ<Scal,Real64> )
                 {
                     status = umfpack_di_get_determinant(
-                        &Mx,&Ex,numeric,info.data()
+                        &Mx,&Ex,numeric.ptr,info.data()
                     );
                 }
-//                else if constexpr( SameQ<Scal,Real32> )
-//                {
-//                    status = umfpack_si_get_determinant(
-//                        &Mx,&Ex,numeric,info.data()
-//                    );
-//                }
                 else if constexpr( SameQ<Scal,Complex64> )
                 {
                     status = umfpack_zi_get_determinant(
-                        reinterpret_cast<Real *>(&Mx),null,&Ex,numeric,info.data()
+                        reinterpret_cast<Real *>(&Mx),null,&Ex,numeric.ptr,info.data()
                     );
                 }
-//                else if constexpr( SameQ<Scal,Complex32> )
-//                {
-//                    status = umfpack_ci_get_determinant(
-//                        reinterpret_cast<Real *>(&Mx),null,&Ex,numeric,info.data()
-//                    );
-//                }
             }
             
             if( status != 0 )
@@ -593,103 +408,6 @@ namespace Tensors
             }
             
             return std::pair<Scal,Real>( Mx, Ex );
-        }
-        
-        
-    private:
-        
-        void FreeSymbolic()
-        {
-            if( symbolic == nullptr ) { return; }
-            
-            TOOLS_PTIMER(timer,MethodName("FreeSymbolic"));
-            
-            if constexpr( SameQ<Int,Int64> )
-            {
-                if constexpr( SameQ<Scal,Real64> )
-                {
-                    umfpack_dl_free_symbolic(&symbolic);
-                }
-//                else if constexpr( SameQ<Scal,Real32> )
-//                {
-//                    umfpack_sl_free_symbolic(&symbolic);
-//                }
-                else if constexpr( SameQ<Scal,Complex64> )
-                {
-                    umfpack_zl_free_symbolic(&symbolic);
-                }
-//                else if constexpr( SameQ<Scal,Complex32> )
-//                {
-//                    umfpack_cl_free_symbolic(&symbolic);
-//                }
-            }
-            else // if constexpr( SameQ<Int,Int32> )
-            {
-                if constexpr( SameQ<Scal,Real64> )
-                {
-                    umfpack_di_free_symbolic(&symbolic);
-                }
-//                else if constexpr( SameQ<Scal,Real32> )
-//                {
-//                    umfpack_si_free_symbolic(&symbolic);
-//                }
-                else if constexpr( SameQ<Scal,Complex64> )
-                {
-                    umfpack_zi_free_symbolic(&symbolic);
-                }
-//                else if constexpr( SameQ<Scal,Complex32> )
-//                {
-//                    umfpack_ci_free_symbolic(&symbolic);
-//                }
-            }
-                
-            symbolic = nullptr;
-        }
-        
-        void FreeNumeric()
-        {
-            if( numeric == nullptr ) { return; }
-            
-            TOOLS_PTIMER(timer,MethodName("FreeNumeric"));
-            
-            if constexpr( SameQ<Int,Int64> )
-            {
-                if constexpr( SameQ<Scal,Real64> )
-                {
-                    umfpack_dl_free_numeric(&numeric);
-                }
-//                else if constexpr( SameQ<Scal,Real32> )
-//                {
-//                    umfpack_sl_free_numeric(&numeric);
-//                }
-                else if constexpr( SameQ<Scal,Complex64> )
-                {
-                    umfpack_zl_free_numeric(&numeric);
-                }
-//                else if constexpr( SameQ<Scal,Complex32> )
-//                {
-//                    umfpack_cl_free_numeric(&numeric);
-//                }
-            }
-            else // if constexpr( SameQ<Int,Int32> )
-            {
-                if constexpr( SameQ<Scal,Real64> )
-                {
-                    umfpack_di_free_numeric(&numeric);
-                }
-//                else if constexpr( SameQ<Scal,Real32> )
-//                {
-//                    umfpack_si_free_numeric(&numeric);
-//                }
-                else if constexpr( SameQ<Scal,Complex64> )
-                {
-                    umfpack_zi_free_numeric(&numeric);
-                }
-//                else if constexpr( SameQ<Scal,Complex32> )
-//                {
-//                    umfpack_ci_free_numeric(&numeric);
-//                }
-            }
         }
         
     public:
@@ -704,7 +422,7 @@ namespace Tensors
         
         static consteval auto ClassName()
         {
-            return ct_string("UMFPACK<") + TypeName<Scal> + ">";
+            return ct_string("UMFPACK<") + TypeName<Scal> + "," + TypeName<Int> + ">";
         }
         
     }; // class UMFPACK

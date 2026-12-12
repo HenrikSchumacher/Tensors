@@ -25,9 +25,9 @@ public:
             return;
         }
         
-        if( nrhs == Scalar::One<Int> )
+        if( nrhs == Int{1} )
         {
-            if( (ldX == Scalar::One<Int>) && (ldY == Scalar::One<Int>) )
+            if( (ldX == Int{1}) && (ldY == Int{1}) )
             {
                 SpMV<base>(rp,ci,a,m,n,alpha,X,beta,Y,job_ptr);
             }
