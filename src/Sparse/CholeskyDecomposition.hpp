@@ -93,7 +93,7 @@ namespace Tensors
             
             static constexpr Parallel_T parQ = parQ_;
             
-            using Class_T            = CholeskyDecomposition;
+            using Class_T = CholeskyDecomposition;
 
 #include "CholeskyDecomposition/Types.hpp"
             
