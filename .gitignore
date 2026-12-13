@@ -44,3 +44,5 @@
 *.md 
 doc/*
 doc.html
+
+Tensors.xcodeproj/xcuserdata/
