@@ -43,20 +43,24 @@ int main()
     TOOLS_DUMP(TypeName<Scal>);
     TOOLS_DUMP(TypeName<Int>);
     TOOLS_DUMP(TypeName<LInt>);
-//    
+    
 //    {
 //        tic("Assemble matrix");
-//        Sparse::MatrixCSR<Scal,Int,LInt,Parallel> B = Sparse::GridLaplacian<Scal,Int,LInt>(grid_size,mass,thread_count);
+//        Sparse::MatrixCSR<Scal,Int,LInt,Parallel> A = Sparse::GridLaplacian<Scal,Int,LInt>(grid_size,mass,thread_count);
 //        toc("Assemble matrix");
 //        
 //        tic("Write matrix");
-//        B.WriteToFile("/Users/Henrik/a.txt");
+//        A.WriteToFile("/Users/Henrik/a.txt");
 //        toc("Write matrix");
 //    }
     
-    tic("Read matrix");
-    auto A = Sparse::MatrixCSR<Scal,Int,LInt,Parallel>::FromFile("/Users/Henrik/a.txt", thread_count);
-    toc("Read matrix");
+//    tic("Read matrix");
+//    auto A = Sparse::MatrixCSR<Scal,Int,LInt,Parallel>::FromFile("/Users/Henrik/a.txt", thread_count);
+//    toc("Read matrix");
+    
+    tic("Assemble matrix");
+    Sparse::MatrixCSR<Scal,Int,LInt,Parallel> A = Sparse::GridLaplacian<Scal,Int,LInt>(grid_size,mass,thread_count);
+    toc("Assemble matrix");
     
 //    Tensor2<Scal,LInt> A_dense ( A.RowCount(), A.ColCount() );
 //    A.WriteDense(A_dense.data(),A.ColCount());
@@ -65,17 +69,11 @@ int main()
     
     tic("UMFPACK SymbolicFactorization");
 //    UMFPACK_T umf(A);
-    UMFPACK_T umf(
-        A.RowCount(), A.ColCount(), A.Outer().data(), A.Inner().data()
-    );
+    UMFPACK_T umf(A.RowCount(), A.ColCount(), A.Outer().data(), A.Inner().data());
     toc("UMFPACK SymbolicFactorization");
     
     tic("UMFPACK NumericFactorization");
-    for( Int rep = 0 ; rep < reps; ++rep )
-    {
-        TOOLS_DUMP(rep);
-        umf.NumericFactorization();
-    }
+    umf.NumericFactorization();
     toc("UMFPACK NumericFactorization");
     
     print("");
