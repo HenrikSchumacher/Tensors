@@ -33,7 +33,7 @@ namespace Tensors
         
         static constexpr Real * null = nullptr;
         static constexpr int okayQ = UMFPACK_OK;
-        static constexpr bool debugQ = true;
+        static constexpr bool debugQ = false;
         
 #include "src/UMFPACK/Symbolic.hpp"
 #include "src/UMFPACK/Numeric.hpp"
@@ -178,8 +178,6 @@ namespace Tensors
             symbolic = Symbolic(
                 pattern.RowCount(), pattern.ColCount(), pattern.Outer().data(), pattern.Inner().data()
             );
-
-            TOOLS_LOGDUMP(symbolic.ptr);
         }
 
         
