@@ -16,10 +16,13 @@ public:
     
     Symbolic() = default;
     
-    Symbolic( const Int m, const Int n, cptr<Int> Ap, cptr<Int> Ai )
-    :   ptr    { nullptr }
-    ,   status { -1 }
-    ,   readyQ { false }
+    Symbolic(
+        const Int m, const Int n, cptr<Int> Ap, cptr<Int> Ai,
+        cref<Control_T> control
+    )
+    :   ptr      { nullptr   }
+    ,   status   { -1        }
+    ,   readyQ   { false     }
     {
         TOOLS_PTIMER(timer,MethodName("Symbolic") );
         
@@ -32,22 +35,22 @@ public:
         {
             if constexpr( SameQ<Scal,Real64> )
             {
-                status = umfpack_dl_symbolic(m,n,Ap,Ai,null,&ptr,null,null);
+                status = umfpack_dl_symbolic(m,n,Ap,Ai,null,&ptr,&control[0],null);
             }
             else if constexpr( SameQ<Scal,Complex64> )
             {
-                status = umfpack_zl_symbolic(m,n,Ap,Ai,null,null,&ptr,null,null);
+                status = umfpack_zl_symbolic(m,n,Ap,Ai,null,null,&ptr,&control[0],null);
             }
         }
         else if constexpr( SameQ<Int,Int32> )
         {
             if constexpr( SameQ<Scal,Real64> )
             {
-                status = umfpack_di_symbolic(m,n,Ap,Ai,null,&ptr,null,null);
+                status = umfpack_di_symbolic(m,n,Ap,Ai,null,&ptr,&control[0],null);
             }
             else if constexpr( SameQ<Scal,Complex64> )
             {
-                status = umfpack_zi_symbolic(m,n,Ap,Ai,null,null,&ptr,null,null);
+                status = umfpack_zi_symbolic(m,n,Ap,Ai,null,null,&ptr,&control[0],null);
             }
         }
         
@@ -74,9 +77,9 @@ public:
     friend void swap ( Symbolic & A, Symbolic & B )  noexcept
     {
         if( &A == &B ) { return; }
-        std::swap(A.ptr   , B.ptr   );
-        std::swap(A.status, B.status);
-        std::swap(A.readyQ, B.readyQ);
+        std::swap(A.ptr    , B.ptr     );
+        std::swap(A.status , B.status  );
+        std::swap(A.readyQ , B.readyQ  );
     }
     
     Symbolic( Symbolic && other )  noexcept

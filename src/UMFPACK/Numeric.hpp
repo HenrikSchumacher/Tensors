@@ -15,8 +15,13 @@ public:
     
     Numeric() = default;
     
-    Numeric( cref<Symbolic> symbolic, cptr<Int> Ap, cptr<Int> Ai, const Scal * const values )
-    :   Numeric()
+    Numeric(
+        cref<Symbolic> symbolic,
+        cptr<Int> Ap,
+        cptr<Int> Ai,
+        const Scal * const values,
+        cref<Control_T> control
+    )
     {
         TOOLS_PTIMER(timer,MethodName("Numeric") );
         
@@ -42,22 +47,22 @@ public:
         {
             if constexpr( SameQ<Scal,Real64> )
             {
-                status = umfpack_dl_numeric(Ap,Ai,Ax,symbolic.ptr,&ptr,null,null);
+                status = umfpack_dl_numeric(Ap, Ai, Ax, symbolic.ptr, &ptr,&control[0], null);
             }
             else if constexpr( SameQ<Scal,Complex64> )
             {
-                status = umfpack_zl_numeric(Ap,Ai,Ax,null,symbolic.ptr,&ptr,null,null);
+                status = umfpack_zl_numeric(Ap, Ai, Ax, null, symbolic.ptr, &ptr, &control[0], null);
             }
         }
         else //  if constexpr( SameQ<Int,Int32> )
         {
             if constexpr( SameQ<Scal,Real64> )
             {
-                status = umfpack_di_numeric(Ap,Ai,Ax,symbolic.ptr,&ptr,null,null);
+                status = umfpack_di_numeric(Ap, Ai, Ax, symbolic.ptr, &ptr, &control[0], null);
             }
             else if constexpr( SameQ<Scal,Complex64> )
             {
-                status = umfpack_zi_numeric(Ap,Ai,Ax,null,symbolic.ptr,&ptr,null,null);
+                status = umfpack_zi_numeric(Ap, Ai, Ax, null, symbolic.ptr, &ptr, &control[0], null);
             }
         }
         

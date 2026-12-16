@@ -30,6 +30,63 @@ namespace Tensors
         class Symbolic;
         class Numeric;
         
+        class Control_T
+        {
+        private:
+            
+            double c [UMFPACK_CONTROL];
+            
+        public:
+            
+            Control_T()
+            {
+                if constexpr( SameQ<Int,Int64> )
+                {
+                    if constexpr( SameQ<Scal,Real64> )
+                    {
+                        umfpack_dl_defaults(&c[0]);
+                    }
+                    else if constexpr( SameQ<Scal,Complex64> )
+                    {
+                        umfpack_zl_defaults(&c[0]);
+                    }
+                }
+                else
+                {
+                    if constexpr( SameQ<Scal,Real64> )
+                    {
+                        umfpack_di_defaults(&c[0]);
+                    }
+                    else if constexpr( SameQ<Scal,Complex64> )
+                    {
+                        umfpack_zi_defaults(&c[0]);
+                    }
+                }
+            }
+            
+            ~Control_T() = default;
+
+            template<IntQ I>
+            const double & operator[]( const I i ) const
+            {
+                return c[std::clamp(i, I{0}, I{UMFPACK_CONTROL - 1})];
+            }
+            
+            template<IntQ I>
+            double & operator[]( const I i )
+            {
+                return c[std::clamp(i, I{0}, I{UMFPACK_CONTROL - 1})];
+            }
+            
+            static constexpr Size_T size()
+            {
+                return static_cast<Size_T>(UMFPACK_CONTROL);
+            }
+        };
+        
+        
+        
+        using Info_T    = std::array<double,UMFPACK_INFO>;
         
         static constexpr Real * null = nullptr;
         static constexpr int okayQ = UMFPACK_OK;
@@ -49,6 +106,9 @@ namespace Tensors
         
         Tensor1<Scal,Int> x_buffer;
         Tensor1<Scal,Int> b_buffer;
+        
+        Control_T control = {};
+//        Info_T    info    = {};
         
         int solve_status    = -1;
         
@@ -72,12 +132,14 @@ namespace Tensors
         
         template<IntQ ExtInt, IntQ ExtLInt>
         explicit UMFPACK(
-            const ExtInt m_, const ExtInt n_, cptr<ExtInt> outer_, cptr<ExtLInt> inner_
+            const ExtInt m_, const ExtInt n_, cptr<ExtInt> outer_, cptr<ExtLInt> inner_,
+            cref<Control_T> control_ = Control_T()
         )
         :   pattern  { outer_, inner_, int_cast<Int>(m_), int_cast<Int>(n_), Int(1) }
         ,   values   { NonzeroCount()     }
         ,   x_buffer { pattern.ColCount() }
         ,   b_buffer { pattern.RowCount() }
+        ,   control  { control_          }
         {
             TOOLS_PTIMER(timer,MethodName("UMFPACK") );
             SymbolicFactorization();
@@ -87,25 +149,31 @@ namespace Tensors
         template<IntQ ExtInt, IntQ ExtLInt, typename ExtScal>
         explicit UMFPACK(
             const ExtInt m_, const ExtInt n_,
-            cptr<ExtInt> outer_, cptr<ExtLInt> inner_, cptr<ExtScal> values_
+            cptr<ExtInt> outer_, cptr<ExtLInt> inner_, cptr<ExtScal> values_,
+            cref<Control_T> control_ = Control_T()
         )
-        :   UMFPACK ( m_, n_, outer_, inner_ )
+        :   UMFPACK ( m_, n_, outer_, inner_, control_ )
         {
             NumericFactorization(values_);
         }
         
         
         template<typename ExtScal, IntQ ExtInt, IntQ ExtLInt, Parallel_T ExtparQ>
-        explicit UMFPACK( cref<Sparse::MatrixCSR<ExtScal,ExtInt,ExtLInt,ExtparQ>> A )
-        :   UMFPACK( A.RowCount(), A.ColCount(), A.Outer().data(), A.Inner().data(), A.Values().data() )
+        explicit UMFPACK(
+            cref<Sparse::MatrixCSR<ExtScal,ExtInt,ExtLInt,ExtparQ>> A,
+            cref<Control_T> control_ = Control_T()
+        )
+        :   UMFPACK( A.RowCount(), A.ColCount(), A.Outer().data(), A.Inner().data(), A.Values().data(), control_ )
         {}
         
         template<typename ExtScal, IntQ ExtInt, IntQ ExtLInt, Parallel_T ExtparQ>
-        explicit UMFPACK( cref<Sparse::BinaryMatrixCSR<ExtScal,ExtInt,ExtparQ>> A )
-        :   UMFPACK( A.RowCount(), A.ColCount(), A.Outer().data(), A.Inner().data() )
+        explicit UMFPACK(
+            cref<Sparse::BinaryMatrixCSR<ExtScal,ExtInt,ExtparQ>> A,
+            cref<Control_T> control_ = Control_T()
+        )
+        :   UMFPACK( A.RowCount(), A.ColCount(), A.Outer().data(), A.Inner().data(), control_ )
         {}
 
-        
         
     public:
         
@@ -139,6 +207,16 @@ namespace Tensors
             return values;
         }
         
+        cref<Control_T> Controls() const
+        {
+            return control;
+        }
+        
+//        cref<Info_T> Info() const
+//        {
+//            return info;
+//        }
+        
         int SymbolicStatus() const
         {
             return symbolic.Status();
@@ -159,7 +237,6 @@ namespace Tensors
             return numeric.ReadyQ();
         }
         
-        
         int SolveStatus() const
         {
             return solve_status;
@@ -176,7 +253,11 @@ namespace Tensors
             }
             
             symbolic = Symbolic(
-                pattern.RowCount(), pattern.ColCount(), pattern.Outer().data(), pattern.Inner().data()
+                pattern.RowCount(),
+                pattern.ColCount(),
+                pattern.Outer().data(),
+                pattern.Inner().data(),
+                control
             );
         }
 
@@ -196,7 +277,13 @@ namespace Tensors
             // Make sure to deallocate first to not increase peak memory.
             numeric = Numeric();
             
-            numeric = Numeric(symbolic, pattern.Outer().data(), pattern.Inner().data(), values.data());
+            numeric = Numeric(
+                symbolic,
+                pattern.Outer().data(),
+                pattern.Inner().data(),
+                values.data(),
+                control
+            );
         }
         
     private:
@@ -282,13 +369,13 @@ namespace Tensors
                 if constexpr( SameQ<Scal,Real64> )
                 {
                     solve_status = umfpack_dl_solve(
-                        mode,Ap,Ai,Ax,x_ptr,b_ptr,numeric.ptr,null,null
+                        mode, Ap, Ai, Ax, x_ptr, b_ptr, numeric.ptr, &control[0], null
                     );
                 }
                 else if constexpr( SameQ<Scal,Complex64> )
                 {
                     solve_status = umfpack_zl_solve(
-                        mode,Ap,Ai,Ax,null,x_ptr,null,b_ptr,numeric.ptr,null,null
+                        mode, Ap, Ai, Ax, null, x_ptr, null, b_ptr, numeric.ptr, &control[0], null
                     );
                 }
             }
@@ -297,13 +384,13 @@ namespace Tensors
                 if constexpr( SameQ<Scal,Real64> )
                 {
                     solve_status = umfpack_di_solve(
-                        mode,Ap,Ai,Ax,x_ptr,b_ptr,numeric.ptr,null,null
+                        mode, Ap, Ai, Ax, x_ptr, b_ptr, numeric.ptr, &control[0], null
                     );
                 }
                 else if constexpr( SameQ<Scal,Complex64> )
                 {
                     solve_status = umfpack_zi_solve(
-                        mode,Ap,Ai,Ax,null,x_ptr,null,b_ptr,null,numeric.ptr,null,null
+                        mode, Ap, Ai, Ax, null, x_ptr, null, b_ptr, null, numeric.ptr, &control[0], null
                     );
                 }
             }
@@ -344,6 +431,7 @@ namespace Tensors
                 return std::pair<Scal,Real>( Scalar::NaN<Scal>, 0 );
             }
             
+            // TODO: If the factorization reports that the matrix is singular, then we should return 0, not NaN.
             if( (symbolic.Status() != okayQ)  )
             {
                 Msgr::wprint(tag, "Called without valid symbolic factorization. symbolic.Status() = ", symbolic.Status(), "." );
@@ -356,7 +444,12 @@ namespace Tensors
                 return std::pair<Scal,Real>( Scalar::NaN<Scal>, 0 );
             }
             
-            if( (numeric.Status() != okayQ) )
+            if( numeric.Status() == UMFPACK_WARNING_singular_matrix )
+            {
+                return std::pair<Scal,Real>( Scal{0}, 0 );
+            }
+            
+            if( numeric.Status() != okayQ )
             {
                 Msgr::wprint(tag, "Called without valid numeric factorization. numeric.Status() = ", numeric.Status(), "." );
                 return std::pair<Scal,Real>( Scalar::NaN<Scal>, 0 );
@@ -367,20 +460,20 @@ namespace Tensors
             
             int status = 0;
             
-            Tiny::Vector<UMFPACK_INFO,double,Int> info;
+            // TODO: We might want to check info[UMFPACK_WARNING_determinant_underflow] and info[UMFPACK_WARNING_determinant_overflow.
             
             if constexpr( SameQ<Int,Int64> )
             {
                 if constexpr( SameQ<Scal,Real64> )
                 {
                     status = umfpack_dl_get_determinant(
-                        &Mx,&Ex,numeric.ptr,info.data()
+                        &Mx, &Ex, numeric.ptr, null
                     );
                 }
                 else if constexpr( SameQ<Scal,Complex64> )
                 {
                     status = umfpack_zl_get_determinant(
-                        reinterpret_cast<Real *>(&Mx),null,&Ex,numeric.ptr,info.data()
+                        reinterpret_cast<Real *>(&Mx), null, &Ex, numeric.ptr, null
                     );
                 }
             }
@@ -389,13 +482,13 @@ namespace Tensors
                 if constexpr( SameQ<Scal,Real64> )
                 {
                     status = umfpack_di_get_determinant(
-                        &Mx,&Ex,numeric.ptr,info.data()
+                        &Mx, &Ex, numeric.ptr, null
                     );
                 }
                 else if constexpr( SameQ<Scal,Complex64> )
                 {
                     status = umfpack_zi_get_determinant(
-                        reinterpret_cast<Real *>(&Mx),null,&Ex,numeric.ptr,info.data()
+                        reinterpret_cast<Real *>(&Mx), null, &Ex, numeric.ptr, null
                     );
                 }
             }
@@ -407,7 +500,6 @@ namespace Tensors
             
             return std::pair<Scal,Real>( Mx, Ex );
         }
-        
     public:
         
         using Msgr = Tools::Messenger<Class_T>;
